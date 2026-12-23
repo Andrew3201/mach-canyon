@@ -639,9 +639,10 @@ const fwd=(s,o)=>o.copy(Z).applyQuaternion(s.q);
 // Where to come back after a crash: the same place on the track, in the middle. Never past a gate that has not been flown yet,
 // and for the player the autopilot tries the spot first: if it could not get away cleanly, step back a little and try again
 function spot(s){const c=course,g=c.g[s.next%c.gates].k,past=(s.k-g+S)%S;let k=past<S/4?(g-3+S)%S:s.k;if(s!==J)return k;
-  for(let n=0;n<12;n++){const j=(k-n*2+S)%S,t=fresh();place(t,j);t.next=s.next;t.sp=130;let bad=false;for(let i=0;i<120*GS*1.6&&!bad;i++){const o=ace(t);t.pace=clamp(o.cap/200,.5,.92);step(t,o,e=>{if(e==='crash')bad=true})}if(!bad)return j}return k}
+  for(let n=0;n<12;n++){const j=(k-n*2+S)%S,t=fresh();place(t,j);t.next=s.next;t.sp=s.quick?165:130;let bad=false;for(let i=0;i<120*GS*1.6&&!bad;i++){const o=ace(t);t.pace=clamp(o.cap/200,.5,.92);step(t,o,e=>{if(e==='crash')bad=true})}if(!bad)return j}return k}
 const F=V(),D=V(),A=V(),B=V(),U=V(),X=V(),Q=new T.Quaternion(),QI=new T.Quaternion();
 function step(s,inp,ev){
+  if(mFree&&mOn&&!s.done){if(s.chg>=MMAX)s.mT=0;else if((s.mT=(s.mT||0)+DT/GS)>=MGAP){s.mT=0;s.chg++;if(s===J&&state==='fly')tone(620,.12,'triangle',.1,820)}if(s.fl>=3)s.fT=0;else if((s.fT=(s.fT||0)+DT/GS)>=MGAP){s.fT=0;s.fl++}}
   s.time+=DT/GS;if(s.hurt>0)s.hurt-=DT/GS;if(s.safe>0&&(s.safe-=DT/GS)<=0)s.took=0;
   if(s.dead>0){s.dead-=DT;if(s.dead<=0){place(s,spot(s));ev('back')}return}
   s.thr=clamp(s.thr+inp.thr*1.3*DT,0,1);
@@ -682,7 +683,7 @@ function step(s,inp,ev){
   // gates
   if(!s.done){const g=course.g[s.next%course.gates],a=D.copy(old).sub(g.p).dot(g.t),c=D.copy(s.p).sub(g.p).dot(g.t);
     if(a<0&&c>=0){const r=s.p.distanceTo(g.p);if(r<320){const hit=r<(course.gr||GR+2);if(hit){s.en=Math.min(1,s.en+.22);s.sp=Math.min(300,s.sp+22);if(!mFree&&run1&&run1.s!==s)s.chg=Math.min(NCH,s.chg+1)}else s.pen+=3;
-      s.next++;if((s.next-1)%course.gates===0){s.fl=Math.min(3,s.fl+1);if(mFree&&s.next<=course.gates*laps)s.chg++}const fin=s.next>course.gates*laps;if(fin)s.done=true;ev(fin?'finish':(s.next-1)%course.gates===0?'lap':'gate',hit)}}}
+      s.next++;if((s.next-1)%course.gates===0){if(!mFree)s.fl=Math.min(3,s.fl+1)}const fin=s.next>course.gates*laps;if(fin)s.done=true;ev(fin?'finish':(s.next-1)%course.gates===0?'lap':'gate',hit)}}}
   // rock
   let hit=s.p.y<ground(s.p.x,s.p.z,s.k,s.p.y)+2||bd>(course.open?400*400:450*450);if(course.open&&struck(s.p))hit=true;if(course.kind&&s.p.y>roofAt(s.p.x,s.p.z,s.k,s.p.y)-2)hit=true;
   for(const o of solids)if(s.p.y<o.top&&Math.hypot(s.p.x-o.x,s.p.z-o.z)<o.r+2)hit=true;
@@ -846,10 +847,10 @@ function drawRivals(dt){
   let nr=null,nd=450;for(const o of riv.values())if(o.show&&o.d<nd){nd=o.d;nr=o}for(const o of riv.values()){const h=o!==nr;if(o.tag.firstChild.hidden!==h)o.tag.firstChild.hidden=h}
 }
 /* Guns: yours run on heat, computer pilots fire short bursts. Each hit costs a little speed. */
-const MAG=5,RELOAD=3,HOT=3,AIG=[[.22,.045],[.5,.028],[1.1,.016]];
+const MAG=10,RELOAD=3,HOT=3,AIG=[[.22,.045],[.5,.028],[1.1,.016]];
 let guns=store.get('guns',true),shots=[],dealt={},heard=new Map(),markT=0;
 // how forgiving your own gun is: aim-help cone (cosine), how hard it pulls the shot in, and hit size (squared)
-const MYCONE=.996,MYHELP=.807,MYHIT=46,BV=700,TN=150,mkT=(w,l,c,o)=>{const m=new T.InstancedMesh(new T.BoxGeometry(w,w,l),new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false,fog:false}),TN);m.frustumCulled=false;m.count=0;scene.add(m);return m},trc=mkT(.8,46,0xfff6c8,1),glo=mkT(2.4,58,0xff7a1c,.55);
+const MYCONE=.996,MYHELP=.807,MYHIT=46,BV=700,TN=420,mkT=(w,l,c,o)=>{const m=new T.InstancedMesh(new T.BoxGeometry(w,w,l),new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false,fog:false}),TN);m.frustumCulled=false;m.count=0;scene.add(m);return m},trc=mkT(.8,46,0xfff6c8,1),glo=mkT(2.4,58,0xff7a1c,.55);
 const PN=1500,pt=Array.from({length:PN},()=>({p:V(),v:V(),t:0,l:1,a:1,b:1,k:0})),pA=new Float32Array(PN*3),pS=new Float32Array(PN),pC=new Float32Array(PN*4),pG=new T.BufferGeometry();let pI=0;
 pG.setAttribute('position',new T.BufferAttribute(pA,3));pG.setAttribute('sz',new T.BufferAttribute(pS,1));pG.setAttribute('col',new T.BufferAttribute(pC,4));
 const pM=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{h:{value:600}},vertexShader:'attribute float sz;attribute vec4 col;varying vec4 c;uniform float h;void main(){c=col;vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;gl_PointSize=min(620.,sz*h*projectionMatrix[1][1]/max(1.,-m.z));}',fragmentShader:'varying vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c.rgb,c.a*smoothstep(1.,.25,d));}'}),puffs=new T.Points(pG,pM);puffs.frustumCulled=false;scene.add(puffs);
@@ -868,14 +869,14 @@ const solid=(x,y,z)=>{for(const o of solids)if(y<o.top&&(x-o.x)**2+(z-o.z)**2<o.
 function round(s,own,spread,dmg=true){const mine=own==='me',v=fwd(s,V()),t=sight(s,own,mine?MYCONE:.9945,680);if(t){const d=t.p.distanceTo(s.p);G2.copy(t.p).addScaledVector(t.v,t.sp*d/(BV+s.sp*.1)).sub(s.p).normalize();v.lerp(G2,mine?MYHELP:.9)}
   v.x+=(Math.random()-.5)*spread;v.y+=(Math.random()-.5)*spread;v.z+=(Math.random()-.5)*spread;v.normalize();const side=(gunSide=-gunSide)*4.4;shots.push({p:s.p.clone().addScaledVector(v,20).add(G2.set(side,-.4,0).applyQuaternion(s.q)),v:v.multiplyScalar(BV+s.sp),t:1.05,own,dmg,k:s.k,n:0});if(shots.length>TN)shots.shift()}
 function gunner(s,own,pull,spread){const d=DT/GS;if(s.load>0)s.load-=d;if(pull&&s.left===0&&s.load<=0&&s.dead<=0){s.left=MAG;s.wait=0}
-  if(s.left>0){if(s.dead>0){s.left=0;s.load=RELOAD;return}if((s.wait-=d)<=0){s.wait=.065;s.left--;s.fc++;round(s,own,spread);if(own==='me')tone(150,.05,'square',.13,60);else{const q=s.p.distanceTo(J.p);if(q<350)tone(120,.05,'square',.06*(1-q/350),50)}if(!s.left)s.load=RELOAD}}}
-// Your gun: hold to fire twelve rounds a second. About thirty in a row overheats it; it cools whenever you let go.
+  if(s.left>0){if(s.dead>0){s.left=0;s.load=RELOAD;return}if((s.wait-=d)<=0){s.wait=.038;s.left--;s.fc++;round(s,own,spread);if(own==='me')tone(150,.05,'square',.13,60);else{const q=s.p.distanceTo(J.p);if(q<350)tone(120,.05,'square',.06*(1-q/350),50)}if(!s.left)s.load=RELOAD}}}
+// Your gun: hold to fire twenty-six rounds a second. About a hundred and ten in a row overheats it; it cools whenever you let go.
 const muzzle=(s,e)=>{G2.set(e,-.3,3).applyQuaternion(s.q).add(s.p);emit(2,G2,G3.copy(s.v).multiplyScalar(s.sp*GS),4)};
 function mygun(pull){const d=DT/GS;if(J.dead>0)pull=false;if(J.jam&&J.heat<=.2)J.jam=false;
-  J.wait-=d;if(pull&&!J.jam){if(J.wait<=0){J.wait=1/12;J.fc++;J.heat+=.034;round(J,'me',.024);for(const e of[-4.4,4.4])if(e*gunSide>0)muzzle(J,e);tone(150,.05,'square',.11,60);if(J.heat>=1){J.heat=1;J.jam=true;tone(500,.4,'sawtooth',.12,90)}}}
+  J.wait-=d;if(pull&&!J.jam){if(J.wait<=0){J.wait=1/26;J.fc++;J.heat+=.0092;round(J,'me',.024);for(const e of[-4.4,4.4])if(e*gunSide>0)muzzle(J,e);hiss(.05,2600,320,.2);tone(135,.035,'square',.07,60);if(J.heat>=1){J.heat=1;J.jam=true;tone(500,.4,'sawtooth',.12,90)}}}
   else J.heat=Math.max(0,J.heat-d*.34)}
-// once six rounds have landed a jet cannot be shot for six seconds, so nobody can be pinned down
-const SAFE=6,CLEAR=6,HURT=1.2,shielded=s=>s.took>=SAFE&&s.safe>0;function wound(s){if(s.auto>0||shielded(s))return false;s.took++;s.safe=s.took>=SAFE?CLEAR:2;if(s.took===SAFE&&s===J){say('Shielded','good',1);tone(520,.3,'triangle',.16,900)}s.hurt=HURT;s.sp*=.984;return true}
+// once ten rounds have landed a jet cannot be shot for six seconds, so nobody can be pinned down
+const SAFE=10,CLEAR=6,HURT=.85,shielded=s=>s.took>=SAFE&&s.safe>0;function wound(s){if(s.auto>0||shielded(s))return false;s.took++;s.safe=s.took>=SAFE?CLEAR:2;if(s.took===SAFE&&s===J){say('Shielded','good',1);tone(520,.3,'triangle',.16,900)}s.hurt=HURT;s.sp*=.992;return true}
 function ouch(){ouchT=Math.min(1,ouchT+.4);tone(210,.09,'sawtooth',.2,70);if($('msg').textContent!=='Crashed'&&!shielded(J))say('Hit','bad',.7)}
 let ouchT=0,gunSide=1;
 function war(){
@@ -892,7 +893,7 @@ function war(){
 }
 /* Missiles: a way to reel in a runaway leader. Only the leader can be locked, and only with clear track behind them.
    Whoever is being chased flies the missile on their own computer, so a dodge is judged on what they saw. */
-const LOFT=400,LEADS=[3,4,6,8,10],NCH=2,CRUISE=200,FLY=6,NEAR=280,IMM=20;
+const MGAP=10,MMAX=3,LOFT=400,LEADS=[3,4,6,8,10],NCH=2,CRUISE=200,FLY=6,NEAR=280,IMM=20;
 let mOn=store.get('missiles',true),mLead=store.get('mlead',4),mFree=store.get('mfree',false),field=[],run1=null,mis=[],mres=null,fired=null,lastFire='',heardF=new Map(),mk=0,flMs=-9e9,beep=0,wasLock=false;if(!LEADS.includes(mLead))mLead=4;
 const secs=m=>m/(CRUISE*GS);
 // who is out alone in front? null when the pack is close, near the finish, or while they are already being chased
@@ -904,7 +905,7 @@ function survey(){const ds=course.len/S,L=[];if(state==='fly'&&!J.done)L.push({k
 // who would this jet's missile go for right now?
 function quarry(s){if(!mFree)return run1&&run1.s!==s&&s.chg>=NCH?run1:null;if(s.chg<1||s.time<HOT)return null;const p=progress(s);let a=null,b=null;
   for(const e of field){if(e.s===s||e.busy)continue;if(e.p>=p){if(!a||e.p<a.p)a=e}else if(!b||e.p>b.p)b=e}return a||(s===J?b:null)}
-const safe=()=>mFree?8:IMM;
+const safe=()=>mFree?3:IMM;
 const busyJ=s=>s.dead>0||s.auto>0||s.time<s.imm||mis.some(m=>m.s===s&&!m.lost);
 const gapBehind=s=>{const p=progress(s);let n=1e9;for(const o of[state==='fly'||s===J?J:null,...bots])if(o&&o!==s&&!o.done)n=Math.min(n,Math.abs(p-progress(o)));for(const o of riv.values())if(o.net&&o.on&&!o.dn)n=Math.min(n,Math.abs(p-o.prog));return secs(n*course.len/S)};
 function spawn(s,from,k,id,loft){if(!mOn||busyJ(s)||s.done)return;const m={s,p:from.clone(),d:course.tan[k%S].clone(),u:k,off:from.clone().sub(course.pts[k%S]),t:0,sp:300,id,near:false,lost:0,sw:0,tti:9,will:Math.random()<[.3,.55,.8][skill]};
@@ -912,7 +913,7 @@ function spawn(s,from,k,id,loft){if(!mOn||busyJ(s)||s.done)return;const m={s,p:f
 function launch(s,tgt){const id=Math.random().toString(36).slice(2,9);s.chg=mFree?s.chg-1:0;run1=null;tgt.busy=true;const up=mFree&&(tgt.p-progress(s))*course.len/S<LOFT+60;if(s===J){lastFire=id;say('Missile away','good',1);tone(180,.6,'sawtooth',.25,700)}
   if(tgt.net){fired=[id,tgt.key,rd(s.p.x,1),rd(s.p.y,1),rd(s.p.z,1),s.k,up?1:0];if(online)tell({fm:fired})}else spawn(tgt.s,s.p,s.k,id,up)}
 const canFire=()=>mOn&&!!quarry(J)&&J.dead<=0&&!J.done&&count<=0;
-function fireMine(){if(canFire())launch(J,quarry(J));else if(mFree&&mOn&&J.dead<=0&&count<=0)say(J.time<HOT?'Missiles arm in '+Math.ceil(HOT-J.time):J.chg>0?'Nobody to target':'No missile left','bad',.8)}
+function fireMine(){if(canFire())launch(J,quarry(J));else if(mFree&&mOn&&J.dead<=0&&count<=0)say(J.time<HOT?'Missiles arm in '+Math.ceil(HOT-J.time):J.chg>0?'Nobody to target':'Missile in '+Math.ceil(MGAP-(J.mT||0))+' s','bad',.8)}
 function flare(s){if(!mOn||s.fl<1||s.dead>0||s.done||s.time<s.flT-.9||(s===J&&count>0))return;s.fl--;s.flc++;s.flT=s.time+1.4;pop(()=>s.dead>0?null:{p:s.p,q:s.q,v:s.v,sp:s.sp,me:s===J});if(s===J)flMs=performance.now()}
 /* Flares: the dispenser kicks them out one at a time, left, right, left, right. Each burns white-hot, drops and trails smoke. */
 const FLN=14,FLGAP=.058,disp=[],lit=[],glow=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),q=g.createRadialGradient(32,32,1,32,32,31);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.16,'rgba(255,250,225,1)');q.addColorStop(.34,'rgba(255,190,90,.55)');q.addColorStop(1,'rgba(255,110,30,0)');g.fillStyle=q;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
@@ -948,12 +949,12 @@ function told(id,hit){if(id!==lastFire||state!=='fly')return;lastFire='';say(hit
 function over1(m,hit){m.done=true;mres=[m.id,hit?1:0];told(m.id,hit);if(!hit){boomAt(m.p);bang(.45,m.p.distanceTo(cam.position))}}
 function missed(m,by){m.lost=1.1*GS;const s=m.s;s.imm=s.time+safe();mres=[m.id,0];told(m.id,false);if(by)m.fp=s.p.clone().addScaledVector(s.v,-60);if(s===J){say(by?'Flares worked':'Missile dodged','good',1.3);tone(660,.3,'triangle',.2,1300)}}
 function blast(m){const s=m.s,gap=gapBehind(s);over1(m,true);s.imm=s.time+safe();s.crash++;s.hurt=0;s.boom=true;
-  s.dead=clamp(gap-1.5,.75,3)*GS;                     // out just long enough for second place to get close, not to go past
+  s.dead=clamp(gap*.25,.6,1.1)*GS;s.quick=true;      // a second at most: enough to feel it, not enough to lose the race
   if(s===J){ev('crash');say('Missile hit','bad',1.5)}else{s.lane=0;explode(s.p,V().copy(s.v).multiplyScalar(s.sp*GS),1.5)}}
 function hunt(){
   if(!mOn){mis=[];run1=null;return}
   if(mk++%6===0)run1=survey();
-  if(mk%6===1)for(const b of bots){if(b.dead>0||b.done||Math.random()>=(mFree?[.03,.06,.1]:[.12,.25,.5])[skill]*DT/GS*6)continue;const t=quarry(b);if(t)launch(b,t)}
+  if(mk%6===1)for(const b of bots){if(b.dead>0||b.done||Math.random()>=(mFree?[.035,.06,.1]:[.12,.25,.5])[skill]*DT/GS*6)continue;const t=quarry(b);if(t)launch(b,t)}
   const ds=course.len/S;
   for(const m of mis){const s=m.s;m.t+=DT;
     if(m.lost>0){m.lost-=DT;if(m.fp){G1.copy(m.fp).sub(m.p).normalize();m.d.lerp(G1,Math.min(1,4*DT)).normalize()}m.p.addScaledVector(m.d,m.sp*DT);
@@ -1002,8 +1003,8 @@ function drawMissiles(dt){
   if(m){const t=m.tti/GS;w.textContent=m.cue===2?'Hard turn now':m.cue?(J.fl||J.time<J.flT?'Flares and turn':'Get ready to turn'):m.wait?'Missile still on you':'Missile behind you, '+t.toFixed(1)+' s';beep-=dt;if(beep<=0){beep=clamp(t*.13,.07,.6);tone(m.cue?1500:1050,.05,'square',.12)}}
   else if(lock&&!mFree)w.textContent=run1.name+' locked. '+(document.body.classList.contains('touch')?'Tap Missile':'Press Space');
   if(lock&&!wasLock){tone(740,.12,'square',.14);setTimeout(()=>tone(990,.2,'square',.14),120)}wasLock=lock;
-  $('mt').textContent=mFree?(J.chg<1?(lapOf(J)+1<laps?'Next missile next lap':'No missiles left'):J.time<HOT?'Missile arming':tg?(J.chg>1?J.chg+' missiles: ':'Missile: ')+tg.name:'Missile: no target'):lock?'Missile ready':J.chg>=NCH?'Missile loaded, no lock':run1&&run1.key!=='me'?`Missile: ${NCH-J.chg} more gate${NCH-J.chg>1?'s':''}`:run1?'Far ahead: you can be locked':'No missile lock';$('mt').className=lock?'on':'';
-  $('ft').textContent='Flares '+J.fl}
+  $('mt').textContent=mFree?(J.chg<1?'Next missile in '+Math.ceil(MGAP-(J.mT||0))+' s':J.time<HOT?'Missile arming':tg?(J.chg>1?J.chg+' missiles: ':'Missile: ')+tg.name:'Missile: no target'):lock?'Missile ready':J.chg>=NCH?'Missile loaded, no lock':run1&&run1.key!=='me'?`Missile: ${NCH-J.chg} more gate${NCH-J.chg>1?'s':''}`:run1?'Far ahead: you can be locked':'No missile lock';$('mt').className=lock?'on':'';
+  $('ft').textContent=mFree&&J.fl<1?'Flares in '+Math.ceil(MGAP-(J.fT||0))+' s':'Flares '+J.fl}
 const DB=new T.Vector2();
 function drawGuns(dt){
   const O=GO;let i=0;for(const b of shots){const w=1+b.p.distanceTo(cam.position)/150;O.position.copy(b.p);O.up.set(0,1,0);O.lookAt(G1.copy(b.p).add(b.v));O.scale.set(w,w,1);O.updateMatrix();trc.setMatrixAt(i,O.matrix);glo.setMatrixAt(i++,O.matrix)}trc.count=glo.count=i;trc.instanceMatrix.needsUpdate=glo.instanceMatrix.needsUpdate=true;
@@ -1068,7 +1069,7 @@ function hear(c){
     const first=!seenCall.has(p.peer),fresh_=id&&seenCall.get(p.peer)!==id;seenCall.set(p.peer,id);
     if(fresh_&&!first&&online&&q.on&&p.host&&!net.host)begin(id,q.call,false);
     if(!raceId||q.race!==raceId){if(riv.has(p.peer))riv.get(p.peer).on=false;continue}
-    const o=riv.get(p.peer)||addRival(p.peer,clean(q.name),clamp(num(q.jet)|0,0,2));feed(o,q.s,q.sp,q.pr,q.dn,q.ab);flash(o,q.f);o.hurt=q.w===1;o.im=q.im===1;puffed(o,q.fc);wreck(o,q.dd===1);o.pr=q.pr===1;{const a=Array.isArray(q.mi)?q.mi.slice(0,3).filter(a=>Array.isArray(a)&&a.length===7).map(a=>a.map(v=>num(v))):[];if(o.mi&&o.mi.length>a.length){const l=o.mi[o.mi.length-1];boomAt(V(l[0],l[1],l[2]))}o.mi=a}{const me=c.peers.find(z=>z.sameTab)?.peer;incoming(p.peer,q.fm,me)}if(Array.isArray(q.mr))told(q.mr[0],q.mr[1]===1);if(q.h&&typeof q.h==='object'){const me=c.peers.find(z=>z.sameTab)?.peer;struckBy(p.peer,'',q.h[me],J,true);bots.forEach(b=>struckBy(p.peer,b.id,q.h[me+':'+b.id],b,false))}
+    const o=riv.get(p.peer)||addRival(p.peer,clean(q.name),clamp(num(q.jet)|0,0,2));feed(o,q.s,q.sp,q.pr,q.dn,q.ab);flash(o,q.f);o.hurt=q.w===1;o.im=q.im===1;puffed(o,q.fc);wreck(o,q.dd===1);o.pr=q.sh===1;{const a=Array.isArray(q.mi)?q.mi.slice(0,3).filter(a=>Array.isArray(a)&&a.length===7).map(a=>a.map(v=>num(v))):[];if(o.mi&&o.mi.length>a.length){const l=o.mi[o.mi.length-1];boomAt(V(l[0],l[1],l[2]))}o.mi=a}{const me=c.peers.find(z=>z.sameTab)?.peer;incoming(p.peer,q.fm,me)}if(Array.isArray(q.mr))told(q.mr[0],q.mr[1]===1);if(q.h&&typeof q.h==='object'){const me=c.peers.find(z=>z.sameTab)?.peer;struckBy(p.peer,'',q.h[me],J,true);bots.forEach(b=>struckBy(p.peer,b.id,q.h[me+':'+b.id],b,false))}
     if(Array.isArray(q.a))q.a.slice(0,5).forEach((a,i)=>{if(!Array.isArray(a))return;const k=p.peer+':'+i,b=riv.get(k)||addRival(k,AIN[i],(i+1)%3);feed(b,a,a[7],a[8],a[9],a[10]);flash(b,a[11]);b.hurt=a[12]===1;b.im=a[13]===1;puffed(b,a[14]);wreck(b,a[15]===1);b.pr=a[16]===1})}
   people();if(state==='menu'&&raceId)board();
 }
@@ -1082,7 +1083,7 @@ function begin(id,c,host){guns=c.g!==0;mOn=c.m!==0;mFree=c.mf===1;if(LEADS.inclu
   const ids=[...others.map(p=>p.peer),room.peers().find(p=>p.sameTab)?.peer||''].sort(),me=ids.indexOf(room.peers().find(p=>p.sameTab)?.peer||'');slot(J,[0,40,-40,20,-20,34,-34][me%7]*(bots.length||me?1:0)*.7,Math.floor(me/7)*24);
 }
 function share(now){if(!online||!room||now-sentAt<40)return;sentAt=now;if(!raceId)return;
-  const p={s:[rd(J.p.x),rd(J.p.y),rd(J.p.z),...packQ(J.q)],sp:Math.round(J.dead>0?0:J.sp),pr:rd(progress(J)),ab:J.on?1:0,f:J.fc,w:J.hurt>0?1:0,h:{...dealt},mi:packM(),im:busyJ(J)?1:0,mr:mres,fc:J.flc,dd:J.dead>0?1:0,pr:shielded(J)?1:0};if(state!=='fly'&&myTime){delete p.s;p.pr=rd(FIN()-myTime);p.dn=rd(myTime);p.s=mine.s||[0,0,0,0,0,0,1]}
+  const p={s:[rd(J.p.x),rd(J.p.y),rd(J.p.z),...packQ(J.q)],sp:Math.round(J.dead>0?0:J.sp),pr:rd(progress(J)),ab:J.on?1:0,f:J.fc,w:J.hurt>0?1:0,h:{...dealt},mi:packM(),im:busyJ(J)?1:0,mr:mres,fc:J.flc,dd:J.dead>0?1:0,sh:shielded(J)?1:0};if(state!=='fly'&&myTime){delete p.s;p.pr=rd(FIN()-myTime);p.dn=rd(myTime);p.s=mine.s||[0,0,0,0,0,0,1]}
   if(bots.length)p.a=bots.map(b=>[rd(b.p.x,10),rd(b.p.y,10),rd(b.p.z,10),...packQ(b.q),b.done||b.dead>0?0:Math.round(b.sp),rd(progress(b)),b.done?rd(b.time+b.pen):0,b.on?1:0,b.fc,b.hurt>0?1:0,busyJ(b)?1:0,b.flc,b.dead>0?1:0,shielded(b)?1:0]);tell(p)}
 const say2=(m,bad)=>{$('nst').textContent=m;$('nst').className=bad?'bad':''};
 function people(){
@@ -1116,7 +1117,7 @@ function picks(){$('ln').replaceChildren(...LAPS.map(n=>{const b=document.create
   $('rn').replaceChildren(...[0,1,3,5].map(n=>{const b=document.createElement('button');b.textContent=n||'None';b.setAttribute('aria-pressed',n===nAI);b.onclick=()=>{nAI=n;store.set('rivals',n);picks()};return b}));
   $('tn').replaceChildren(...['On','Off'].map((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',(i===0)===tight);b.onclick=()=>{tight=i===0;store.set('tight',tight);picks()};return b}));
   $('sn').replaceChildren(...[['move','Mouse movement'],['spot','Cursor position']].map(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',k===steer);b.onclick=()=>{steer=k;store.set('steer',k);picks()};return b}));$('ms').hidden=steer!=='move';
-  $('mn').replaceChildren(...['On','Off'].map((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',(i===0)===mOn);b.onclick=()=>{mOn=i===0;store.set('missiles',mOn);picks()};return b}));$('mrg').hidden=!mOn||mFree;$('mfr').hidden=!mOn;$('fnt').textContent=mFree?'One missile per lap, at the nearest jet. Space fires it; hold W to boost':'Only the leader can be locked, and only when far ahead of everyone';$('fn').replaceChildren(...['Catch-up only','Any time'].map((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',(i===1)===mFree);b.onclick=()=>{mFree=i===1;store.set('mfree',mFree);picks()};return b}));$('bL').hidden=!mOn;
+  $('mn').replaceChildren(...['On','Off'].map((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',(i===0)===mOn);b.onclick=()=>{mOn=i===0;store.set('missiles',mOn);picks()};return b}));$('mrg').hidden=!mOn||mFree;$('mfr').hidden=!mOn;$('fnt').textContent=mFree?'A new missile every 10 seconds, at the nearest jet. Space fires it; hold W to boost':'Only the leader can be locked, and only when far ahead of everyone';$('fn').replaceChildren(...['Catch-up only','Any time'].map((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',(i===1)===mFree);b.onclick=()=>{mFree=i===1;store.set('mfree',mFree);picks()};return b}));$('bL').hidden=!mOn;
   $('dn').replaceChildren(...LEADS.map(n=>{const b=document.createElement('button');b.textContent=n+' s';b.setAttribute('aria-pressed',n===mLead);b.onclick=()=>{mLead=n;store.set('mlead',n);picks()};return b}));
   $('gn').replaceChildren(...['On','Off'].map((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',(i===0)===guns);b.onclick=()=>{guns=i===0;store.set('guns',guns);picks()};return b}));$('bG').hidden=!guns;
   $('rs').replaceChildren(...SK.map(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',i===skill);b.onclick=()=>{skill=i;store.set('skill',i);picks()};return b}))}
@@ -1135,7 +1136,7 @@ function start(net){
 }
 function ev(type,hit){
   if(state!=='fly')return;
-  if(type==='back'){J.auto=AUTO;J.extra=0;J.sp=130;J.hurt=0;say('Autopilot','good',1)}
+  if(type==='back'){J.auto=J.quick?.7:AUTO;J.extra=0;J.sp=J.quick?165:130;J.quick=false;J.hurt=0;say('Autopilot','good',1)}
   if(type==='crash'){say('Crashed','bad');wreckP.copy(J.p);explode(J.p,V().copy(J.v).multiplyScalar(J.sp*GS),J.boom?1.6:1.1,true);J.boom=false}
   if(type==='gate'||type==='finish'||type==='lap'){
     const t=J.time+J.pen,n=splits.push(t)-1;tone(hit?660+Math.min(n,14)*35:180,.22);
