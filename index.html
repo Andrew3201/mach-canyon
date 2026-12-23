@@ -195,6 +195,10 @@ COURSES.push(
 COURSES.push((()=>{const B=[[-5,-12],[3,-12.5],[10,-9.5],[12.8,-3.5],[9,1.5],[12.3,7.5],[6.5,12.5],[1.5,8],[-1.5,1.5],[-6,4.5],[-5.5,11.5],[-11.5,11],[-12.5,3],[-9.5,-3],[-12.5,-9]];
   const cv=new T.CatmullRomCurve3(B.map(([x,z])=>V(x,0,z)),true,'centripetal'),n=2*Math.round(cv.getLength()/6.1),big=[0,0,20,60,120,185,200,150,90,60,80,140,210,250,215,140,80,60,95,160,215,190,120,70,55,90,130,95,50,20];
   const q=cv.getSpacedPoints(n).slice(0,n);return{name:'Ember Downs',note:'Rolling hills, crests, dips and cover',kind:'hills',open:1,v:1,gs:54,fl:31,gr:88,lid:170,map:q.map((p,i)=>{const u=i/n*big.length,a=u|0,b=mix(big[a],big[(a+1)%big.length],u-a),amp=i<2||i===n-1?0:[42,52,36,54,47][i%5];return[p.x,p.z,72+b+(i%2?amp:-amp),62]})}})());
+// Vulcan Heights: eight big climbs and drops round a wide loop
+COURSES.push((()=>{const B=[[-5,-14],[5,-14.5],[13,-10.5],[15.5,-2],[13,6.5],[7,12.5],[0,10],[-6,13.5],[-13,12],[-15.5,4.5],[-12.5,-3],[-13.5,-10.5]];
+  const cv=new T.CatmullRomCurve3(B.map(([x,z])=>V(x,0,z)),true,'centripetal'),lo=[62,95,66,130,60,185,72,110],hi=[390,330,490,360,530,410,450,300],n=16,q=cv.getSpacedPoints(n).slice(0,n);
+  return{name:'Vulcan Heights',note:'Huge drops, lava valleys, cloud cover',kind:'peaks',open:1,v:1,gs:60,fl:36,gr:105,lid:260,dive:150,fast:1.1,map:q.map((p,i)=>[p.x,p.z,i%2?hi[i>>1]:lo[i>>1],112])}})());
 const S=600,GR=33,FL=38;
 function layout(c){
   const n=(c.map||c.r).length,p=c.map?c.map.map(([x,z,y])=>V(x*100,y,z*100)):c.r.map((r,i)=>{const a=i/n*Math.PI*2;return V(Math.sin(a)*r*1.12,c.y[i],Math.cos(a)*r*.95)});
@@ -210,7 +214,7 @@ function layout(c){
   c.kp=c.tan.map((t,i)=>c.tan[(i+S-5)%S].angleTo(c.tan[(i+5)%S])/(10*c.len/S));   // how tightly the track bends at each point
   c.ms=Math.min(1,1300/Math.max(...c.pts.map(q=>Math.max(Math.abs(q.x)*.9,Math.abs(q.z)))));
   c.path='M'+c.pts.filter((_,i)=>i%6==0).map(q=>(-q.x*c.ms|0)+' '+(-q.z*c.ms|0)).join('L')+'Z';
-  const f={hills:.9,valley:.93,vale:.93,mesa:.95,snow:.97,hall:.95}[c.kind]||1;c.medal=[c.len/222/f,c.len/188,c.len/160];
+  const f={peaks:1.1,hills:.9,valley:.93,vale:.93,mesa:.95,snow:.97,hall:.95}[c.kind]||1;c.medal=[c.len/222/f,c.len/188,c.len/160];
   c.g=Array.from({length:c.gates},(_,i)=>{const k=c.gk?c.gk[i]:Math.round(i/c.gates*S)%S;return{k,p:c.pts[k],t:c.tan[k]}});
 }
 COURSES.forEach(layout);
@@ -255,7 +259,7 @@ function tube(x,z,k,y){if(!course.tm[k]&&!course.tm[(k+2)%S]&&!course.tm[(k+S-2)
   const n=course.pts[(c.k+1)%S],m=course.pts[(c.k+S-1)%S],f=course.pts[c.k].y-course.fl+(n.y-m.y)/(2*course.len/S)*c.f;return[f,f+74*Math.sqrt(1-(c.lat/44)**2)]}
 function openGround(x,z,k,y){if(k!=null){const t=tube(x,z,k,y);if(t)return t[0]}return landAt(x,z)}
 function landAt(x,z){if(course.kind==='hall')return 0;const u=clamp((x+GE)/GC,0,GN-.001),v=clamp((z+GE)/GC,0,GN-.001),i=u|0,j=v|0,a=u-i,b=v-j,w=GN+1,h00=GH[j*w+i],h10=GH[j*w+i+1],h01=GH[(j+1)*w+i],h11=GH[(j+1)*w+i+1];
-  return Math.max(course.kind==='vale'?0:course.kind==='snow'?20:-99,a+b<1?h00+(h10-h00)*a+(h01-h00)*b:h11+(h01-h11)*(1-a)+(h10-h11)*(1-b))}
+  return Math.max(course.kind==='vale'?0:course.kind==='snow'?20:course.kind==='peaks'?17:-99,a+b<1?h00+(h10-h00)*a+(h01-h00)*b:h11+(h01-h11)*(1-a)+(h10-h11)*(1-b))}
 function struck(p){for(const b of boxes)if(p.x>b[0]-2&&p.x<b[1]+2&&p.y>b[2]-1.5&&p.y<b[3]+1.5&&p.z>b[4]-2&&p.z<b[5]+2)return true;
   for(const q of panels){const dx=p.x-q.x,dz=p.z-q.z,al=dx*q.tx+dz*q.tz;if(Math.abs(al)<q.t+3){const la=Math.abs(dx*q.tz-dz*q.tx);if(la<q.span&&(la>q.w-2||Math.abs(p.y-q.y)>q.h-1.5))return true}}
   return course.kind==='hall'&&(Math.abs(p.x)>1396||Math.abs(p.z)>1036)}
@@ -275,6 +279,7 @@ const MOOD={dusk:{day:0,fog:0xf08a5c,near:250,far:2300,hs:0xffc9a0,hg:0x5a1c2a,h
  vale:{day:1,top:0x2f74bd,hor:0xe6eadf,fog:0xd3dfda,near:600,far:4300,hs:0xffffff,hg:0x5f7a45,hi:.72,si:.8},
  mesa:{day:1,top:0x2d6db0,hor:0xf0dcc0,fog:0xeed3ac,near:600,far:4300,hs:0xfff4e4,hg:0xb07a4c,hi:.74,si:.8},
  snow:{day:1,top:0x5b86b8,hor:0xf6e3da,fog:0xe9dedd,near:600,far:4300,hs:0xffffff,hg:0xb9bed0,hi:.82,si:.55},
+ peaks:{day:1,top:0x8a5468,hor:0xffcb92,fog:0xe3ab86,near:700,far:4600,hs:0xffe9d2,hg:0x9a5a40,hi:.92,si:.85},
  hills:{day:1,top:0x8d7898,hor:0xf8dcae,fog:0xeccfa4,near:500,far:3900,hs:0xfff2dc,hg:0x8a5c3a,hi:.72,si:.85},
  hall:{day:0,fog:0x2c2620,near:200,far:1900,hs:0xffe2b8,hg:0x24403e,hi:.62,si:.3},
  valley:{day:1,top:0x4b8fbf,hor:0xf0ead8,fog:0xdfe3d2,near:300,far:2300,hs:0xffffff,hg:0x4d6a48,hi:.78,si:.75}};
@@ -391,21 +396,27 @@ function openWorld(){
     inst(cg,M(concrete(),{emissive:0x4d412f}),wl);inst(cg,new T.MeshBasicMaterial({color:0xfff0c8}),lt);return;
   }
   // ----- shape the land -----
-  const w=GN+1,pos=new Float32Array(w*w*3),col=new Float32Array(w*w*3),uv=new Float32Array(w*w*2),ix=[],DN=new Float32Array(w*w),KN=new Uint16Array(w*w),vale=kd==='vale',snow=kd==='snow',hills=kd==='hills',mounds=[];
+  const w=GN+1,pos=new Float32Array(w*w*3),col=new Float32Array(w*w*3),uv=new Float32Array(w*w*2),ix=[],DN=new Float32Array(w*w),KN=new Uint16Array(w*w),vale=kd==='vale',snow=kd==='snow',hills=kd==='hills',peaks=kd==='peaks',mounds=[],spine=new Float32Array(S);
+  if(peaks){c.sl=[];const st=c.len/S;for(const g of c.g.map(g=>g.k)){let nx=S;for(const e of c.g)if(e.k>g&&e.k<nx)nx=e.k;if(g/S<.02||nx-g<34)continue;     // a ridge down the middle between gates: pick a side
+      const a=g+Math.round((nx-g)*.3),b=g+Math.round((nx-g)*.78);for(let k=a;k<=b;k++){spine[k]=(56+hash(g,5)*24)*ss(0,5,Math.min(k-a,b-k));if((k-a)%6===0)c.sl.push([k,0,34])}}}
   if(hills){const st=c.len/S,step=Math.round(165/st);for(let k=Math.round(330/st),i=0;k<S-Math.round(200/st);k+=step,i++){const t=c.tan[k],l=Math.hypot(t.x,t.z),sg=i%2?1:-1,o=sg*((hash(i,38)>.35?118:92)+hash(i,31)*22);mounds.push([P[k].x-t.z/l*o,P[k].z+t.x/l*o,hash(i,38)>.35?92+hash(i,32)*42:58+hash(i,32)*18,70+hash(i,33)*56,P[k].y-c.fl]);
       if(i%3===0){const f=-sg*(170+hash(i,34)*70);mounds.push([P[k].x-t.z/l*f,P[k].z+t.x/l*f,90+hash(i,35)*50,90+hash(i,36)*90,P[k].y-c.fl])}}}
+  const rise=(x,z,k)=>{const n=P[(k+1)%S],m=P[(k+S-1)%S],a=n.x-m.x,b=n.z-m.z,l=Math.hypot(a,b);return (n.y-m.y)/l*clamp(((x-P[k].x)*a+(z-P[k].z)*b)/l,-24,24)};
   for(let j=0;j<w;j++)for(let i=0;i<w;i++){
-    const x=-GE+i*GC,z=-GE+j*GC,q=j*w+i,[d,k]=near(x,z),y=P[k].y-c.fl,R_=Math.hypot(x,z)/GE;let h;
+    const x=-GE+i*GC,z=-GE+j*GC,q=j*w+i,[d,k]=near(x,z),y=P[k].y-c.fl+(peaks?rise(x,z,k):0),R_=Math.hypot(x,z)/GE;let h;
     const cw=c.w[k],trough=ss(110,430,d);
-    if(hills){h=26+noise(x/240+3,z/240)*150+noise(x/95,z/95)*52+trough*y*.42;h+=ss(.86,1.02,R_)*(200+noise(x/280,z/280)*330+noise(x/90,z/90)*80)}
+    if(peaks){h=30+noise(x/430+2,z/430)*300+noise(x/140,z/140)*90+trough*y*.55;h+=ss(.86,1.02,R_)*(260+noise(x/300,z/300)*420+noise(x/95,z/95)*90)}
+    else if(hills){h=26+noise(x/240+3,z/240)*150+noise(x/95,z/95)*52+trough*y*.42;h+=ss(.86,1.02,R_)*(200+noise(x/280,z/280)*330+noise(x/90,z/90)*80)}
     else if(vale||snow){h=(snow?60:16)+noise(x/260+4,z/260)*(snow?150:60)+noise(x/90,z/90)*(snow?34:14)+trough*(y*.35+(snow?110:55))*(.5+noise(x/170,z/170));
       h+=ss(.84,1.02,R_)*(330+noise(x/300,z/300)*460+noise(x/90,z/90)*90)}
     else{h=noise(x/300,z/300)*34+noise(x/80,z/80)*8+trough*y*.3;h+=ss(.9,1.02,R_)*(150+noise(x/200,z/200)*120)}
-    h=mix(h,y-2+noise(x/42,z/42)*4,(1-ss(cw*.75,cw*.75+(cw<40?60:hills?130:230),d))*.95);
+    h=mix(h,y-2+noise(x/42,z/42)*4,(1-ss(cw*.75,cw*.75+(cw<40?60:hills?130:peaks?210:230),d))*.95);
     if(cw<40){const wl=95+noise(x/60,z/60)*50;h=d>cw?mix(h,Math.max(h,y+wl),ss(cw,cw+22,d)*(1-ss(130,330,d))):Math.min(h,y+1)}
     if(c.tu[k])h=mix(h,y+130+noise(x/80,z/80)*80,1-ss(170,430,d));                 // the mountain over a tunnel
     else h=Math.min(h,y+Math.max(0,d-cw)*1.5+noise(x/30,z/30)*2);
-    if(hills){const op=ss(30,62,d);if(op>0)for(const m of mounds){const e=((x-m[0])**2+(z-m[1])**2)/(m[2]*m[2]);if(e<1)h=Math.max(h,mix(h,m[4]+m[3]*(1-e)**1.6,op))}}
+    if(peaks){const near2=Math.max(spine[k],spine[Math.min(S-1,k+1)]);if(near2>0)h=Math.max(h,y+near2*(1-ss(4,40,d)));
+      const lv=(1-ss(24,66+noise(x/60,z/60)*24,d))*(1-ss(46,86,y));if(lv>0&&!near2)h=mix(h,Math.min(h,7),lv)}
+    else if(hills){const op=ss(30,62,d);if(op>0)for(const m of mounds){const e=((x-m[0])**2+(z-m[1])**2)/(m[2]*m[2]);if(e<1)h=Math.max(h,mix(h,m[4]+m[3]*(1-e)**1.6,op))}}
     else if(vale){const fm=(1-ss(1500,1660,Math.abs(x+50)))*(1-ss(330,430,Math.abs(z+1360)));h=mix(h,5,Math.max(0,fm*(1-ss(620,900,x))));if(x>-1450&&x<950)h=mix(h,-7,(1-ss(17,30,Math.abs(z+1300))));
       h=mix(-14,h,ss(.84,1.12,Math.hypot((x-330)/700,(z-1310)/300)))}
     else if(snow)h=mix(8,h,ss(.84,1.1,Math.hypot((x+130)/760,(z+1240)/240)));
@@ -414,7 +425,8 @@ function openWorld(){
     GH[q]=h;DN[q]=d;pos.set([x,h,z],q*3);uv.set([x/70,z/70],q*2);
   }
   for(let j=0;j<w;j++)for(let i=0;i<w;i++){const q=j*w+i,x=pos[q*3],z=pos[q*3+2],h=GH[q],sl=Math.hypot(GH[j*w+Math.min(GN,i+1)]-GH[j*w+Math.max(0,i-1)],GH[Math.min(GN,j+1)*w+i]-GH[Math.max(0,j-1)*w+i])/(2*GC),n=noise(x/120,z/120);
-    if(hills){C.setHex(0xd2ab4c).lerp(new T.Color(0x9c9440),n);C.lerp(new T.Color(0xa4553a),ss(.52,.72,noise(x/75+9,z/75))*.75);C.lerp(new T.Color(0x7c6a5c),ss(.95,1.45,sl))}
+    if(peaks){C.setHex(0x9a8374).lerp(new T.Color(0x77645a),n);C.lerp(new T.Color(0xa9b84c),ss(.36,.6,noise(x/130+4,z/130))*(1-ss(.8,1.25,sl))*.9);C.lerp(new T.Color(0x5b4b45),ss(1,1.7,sl));C.lerp(new T.Color(0xf0d3b4),ss(380,560,h)*.7);C.lerp(new T.Color(0xff7a2c),(1-ss(17,44,h))*.75)}
+    else if(hills){C.setHex(0xd2ab4c).lerp(new T.Color(0x9c9440),n);C.lerp(new T.Color(0xa4553a),ss(.52,.72,noise(x/75+9,z/75))*.75);C.lerp(new T.Color(0x7c6a5c),ss(.95,1.45,sl))}
     else if(snow){C.setHex(0xf6f4f6).lerp(new T.Color(0xdcdde8),n);if(h<21)C.setHex(0xbfd6dc);C.lerp(new T.Color(n>.5?0x5b5560:0x746c74),ss(.7,1.15,sl))}
     else if(vale){C.setHex(0x8fb257).lerp(new T.Color(0x5c8f3f),n);if(forest(x,z))C.lerp(new T.Color(0x3f6b36),.7);if(h<4)C.setHex(0xcfc7a0);C.lerp(new T.Color(n>.5?0x6f7068:0x838074),ss(.75,1.25,sl));C.lerp(new T.Color(0xf4f4f0),ss(430,560,h))}
     else{C.setHex(0xd9a870).lerp(new T.Color(0xc48a56),n);C.lerp(new T.Color(0xa8502f),ss(.5,1.1,sl))}
@@ -435,6 +447,19 @@ function openWorld(){
       const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ii);world.add(new T.Mesh(g,lin));
       for(const k of[a-3,b+3]){const kk=(k+S)%S,m=new T.Mesh(pg,pm_);m.position.set(...at(kk,0,0));m.rotation.y=yaw(kk);world.add(m)}}
     inst(cube,new T.MeshBasicMaterial({color:snow?0xe8fbff:0xffe2a0}),lt)}
+  if(peaks){
+    const lava=tex('lava',512,512,(g,w,h)=>{g.fillStyle='#ff7a1e';g.fillRect(0,0,w,h);speck(g,w,h,700,['rgba(255,214,90,.55)','rgba(255,120,30,.6)','rgba(214,52,14,.5)'],4,26);speck(g,w,h,260,['rgba(58,20,16,.92)','rgba(84,28,18,.85)'],6,30)});
+    sheet(-GE,GE,-GE,GE,17,new T.MeshBasicMaterial({map:lava}),30,30);
+    // hexagonal basalt columns either side
+    const hx=[],st=c.len/S;for(let k=6,i=0;k<S;k+=4,i++){const t=c.tan[k],l=Math.hypot(t.x,t.z);for(let e=0;e<3;e++){const o=(i%2?1:-1)*(138+hash(i,e+50)*110),x=P[k].x-t.z/l*o+(hash(e,i)-.5)*30,z=P[k].z+t.x/l*o;if(near(x,z)[0]<126)continue;const h=landAt(x,z);if(h<20)continue;const a=8+hash(i,e+60)*9,H_=24+hash(i,e+70)*62;hx.push({p:[x,h+H_*.35,z],s:[a,H_,a],c:[0x6b5d57,0x82726a,0x554a46][(i+e)%3]})}}
+    inst(new T.CylinderGeometry(1,1.04,1,6),new T.MeshPhongMaterial({color:0xffffff,flatShading:true,shininess:0}),hx);
+    // cloud banks on the high ground: nobody can aim at a jet through one
+    const puff=tex('puff',128,128,(g,w)=>{const q=g.createRadialGradient(64,64,6,64,64,62);q.addColorStop(0,'rgba(255,246,236,.95)');q.addColorStop(.55,'rgba(255,238,224,.55)');q.addColorStop(1,'rgba(255,232,214,0)');g.fillStyle=q;g.fillRect(0,0,w,w)}),pm=[0xffffff,0xffe3cd,0xf3cdb6].map(color=>new T.SpriteMaterial({map:puff,color,transparent:true,depthWrite:false,opacity:.8}));
+    c.cl=[];let i=0;for(let k=26;k<S-14;k+=17,i++){if(P[k].y<215)continue;const t=c.tan[k],l=Math.hypot(t.x,t.z),o=[0,-62,58,-20,66,-58][i%6],q=36+hash(i,81)*16,x=P[k].x-t.z/l*o,z=P[k].z+t.x/l*o,y=P[k].y+4+hash(i,82)*16;c.cl.push([x,y,z,q]);
+      for(let e=0;e<8;e++){const m=new T.Sprite(pm[e%3]),a=q*(1.1+hash(i,e+20)*.6);m.position.set(x+(hash(i,e)-.5)*q*1.9,y+(hash(e,i+9)-.5)*q*.7,z+(hash(i+3,e+7)-.5)*q*1.9);m.scale.set(a*1.5,a,1);world.add(m)}}
+    for(let k=0;k<30;k++){const a=k/30*6.283,q=2700+hash(k,2)*900;far.push({p:[Math.sin(a)*q,60,Math.cos(a)*q],s:[420+hash(k,4)*320,900+hash(k,3)*700,420],ry:k,c:0x7a5148})}inst(new T.ConeGeometry(1,1,7),new T.MeshPhongMaterial({color:0xffffff,flatShading:true,shininess:0}),far);
+    return;
+  }
   if(hills){
     c.sl=null;const rk=[],tr=[],wl=[],at=(k,l)=>{const t=c.tan[k],m=Math.hypot(t.x,t.z);return[P[k].x-t.z/m*l,P[k].z+t.x/m*l]},st=c.len/S,arch=[.2,.5,.8].map(f=>{const o=Math.round(f*S);let k=o;for(let e=-22;e<=22;e++)if(P[(o+e+S)%S].y>P[k].y)k=(o+e+S)%S;return k});
     // stone stacks to duck behind: solid to jets and to bullets
@@ -579,7 +604,7 @@ const shade=new T.Mesh(new T.CircleGeometry(4,16).rotateX(-Math.PI/2),new T.Mesh
 const CN=15,chev=(()=>{const p=[],ix=[];for(const sg of[-1,1]){const b=p.length/3;p.push(0,0,17,sg*25,0,-11,sg*25,0,-24,0,0,4);ix.push(b,b+1,b+2,b,b+2,b+3)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.rotateX(-.75);const m=new T.InstancedMesh(g,new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,transparent:true,opacity:.8,fog:false,depthWrite:false}),CN);m.frustumCulled=false;m.visible=false;scene.add(m);return m})(),beam=new T.Mesh(new T.CylinderGeometry(5,5,900,8,1,true),new T.MeshBasicMaterial({color:0xdcff4a,transparent:true,opacity:.42,fog:false,depthWrite:false}));beam.visible=false;scene.add(beam);
 const GO=new T.Object3D(),GC1=new T.Color(0xdcff4a),GC2=new T.Color(0xff8a3c);
 function guide(on){chev.visible=on&&lineOn;beam.visible=on&&course.kind!=='hall';if(!on)return;const c=course,g=c.g[J.next%c.gates];beam.position.set(g.p.x,g.p.y+510,g.p.z);
-  const st=Math.max(4,Math.round(110/(c.len/S))),k0=Math.floor(J.k/st)*st;for(let i=0;i<CN;i++){const k=(k0+(i+1)*st)%S,p=c.pts[k],t=c.tan[k];let m=0;for(let q=0;q<14;q+=2)m=Math.max(m,c.cu[(k+q)%S]);GO.position.set(p.x,p.y-11,p.z);GO.up.set(0,1,0);GO.lookAt(p.x+t.x,p.y-11+t.y,p.z+t.z);const f=.45+.55*Math.min(1,i/2);GO.scale.setScalar(f);GO.updateMatrix();chev.setMatrixAt(i,GO.matrix);chev.setColorAt(i,m>.66?GC2:GC1)}
+  const st=Math.max(4,Math.round(110/(c.len/S))),k0=Math.floor(J.k/st)*st;for(let i=0;i<CN;i++){const k=(k0+(i+1)*st)%S,p=c.pts[k],t=c.tan[k];let m=0;for(let q=0;q<14;q+=2)m=Math.max(m,c.cu[(k+q)%S]);let L=0;if(c.sl){const e=c.g.filter(g=>g.k<=k).length%2?1:-1;for(let q=-12;q<=12;q+=3)L+=around((k+q+S)%S,e)/9}const nl=Math.hypot(t.x,t.z),gx=p.x-t.z/nl*L,gz=p.z+t.x/nl*L;GO.position.set(gx,p.y-11,gz);GO.up.set(0,1,0);GO.lookAt(gx+t.x,p.y-11+t.y,gz+t.z);const f=.45+.55*Math.min(1,i/2);GO.scale.setScalar(f);GO.updateMatrix();chev.setMatrixAt(i,GO.matrix);chev.setColorAt(i,m>.66?GC2:GC1)}
   chev.instanceMatrix.needsUpdate=true;chev.instanceColor.needsUpdate=true}
 // speed streaks and wreckage
 const SN=170,sp=Array.from({length:SN},()=>V((Math.random()-.5)*120,(Math.random()-.5)*70,Math.random()*200)),sa=new Float32Array(SN*6),sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(sa,3));
@@ -628,7 +653,7 @@ function step(s,inp,ev){
   const e=Math.min(1,13*DT);s.w.x+=(-wp-s.w.x)*Math.min(1,(Math.abs(wp)>Math.abs(s.w.x)?3.8:11)*DT);s.w.y+=(wy-s.w.y)*e;s.w.z+=(wr-s.w.z)*Math.min(1,20*DT);
   const wl=s.w.length();if(wl>1e-6)s.q.multiply(Q.setFromAxisAngle(B.copy(s.w).divideScalar(wl),wl*DT)).normalize();
   read(s);fwd(s,F);s.g=B.copy(UP).applyQuaternion(s.q).y-s.w.x*s.sp/47;
-  const want=(boost?292-45*s.leash:brake?100:mix(75,212,s.thr))-F.y*55-Math.abs(s.w.x)*(brake?0:19);
+  const want=(course.fast||1)*(boost?292-45*s.leash:brake?100:mix(75,212,s.thr))-F.y*(course.dive&&F.y<0?course.dive:55)-Math.abs(s.w.x)*(brake?0:19);
   s.sp+=(want*(s.pace||1)*(s.hurt>0?.86:1)-s.sp)*(want*(s.pace||1)*(s.hurt>0?.86:1)>s.sp?(boost?1.9:.75):(brake?2.2:mix(1.7,.6,s.thr)))*DT;
   // The wings drag the flight path toward the nose quickly; the thin fuselage and tail only slowly, so flat turns skid
   B.copy(UP).applyQuaternion(s.q);X.set(-1,0,0).applyQuaternion(s.q);U.copy(F).sub(s.v);
@@ -653,20 +678,20 @@ function step(s,inp,ev){
 // The pilot that takes over after a respawn: looks further ahead the faster it goes, plans its speed for the bends
 // coming up, keeps to the middle and steers round pillars early
 // which side of a rock stack to pass on, given the lane you would like to be in
-function around(k,L){if(course.sl)for(const[a,l,q]of course.sl){let d=k-a;if(d<-S/2)d+=S;if(d<-11||d>3)continue;const g=q+21;if(Math.abs(L-l)<g){const w=L>=l?1:-1;L=l+w*g;if(Math.abs(L)>42)L=l-w*g}}return L}
+function around(k,L){if(course.sl)for(const[a,l,q]of course.sl){let d=k-a;if(d<-S/2)d+=S;if(d<-11||d>3)continue;const g=q+(course.kind==='peaks'?26:21);if(Math.abs(L-l)<g){const w=L>=l?1:-1;L=l+w*g;if(Math.abs(L)>(course.kind==='peaks'?95:42))L=l-w*g}}return L}
 function ace(s){
-  const c=course,ds=c.len/S,look=clamp(s.sp*.42,48,112),at=q=>c.pts[(s.k+Math.round(q/ds))%S];
+  const c=course,ds=c.len/S,look=clamp(s.sp*.42,48,112)*(c.sl?1+Math.max(0,GS-1.5)*.35:1),at=q=>c.pts[(s.k+Math.round(q/ds))%S];
   const t=at(look).clone().multiplyScalar(.65).addScaledVector(at(look*1.5),.35);
   const n=c.pts[s.k],w=c.tan[s.k],off=s.p.clone().sub(n);off.addScaledVector(w,-off.dot(w));
   if(s.lane||c.sl){const j=(s.k+Math.round(look/ds))%S,m=c.tan[j],l=Math.hypot(m.x,m.z),tight=(c.tm&&c.tm[j])||inTun(c,j)||(c.w&&c.w[j]<50),L=around(j,(s.lane||0)*(tight?.35:1));t.x-=m.z/l*L;t.z+=m.x/l*L;off.x+=m.z/l*L;off.z-=m.x/l*L}   // rivals keep to their own lane, closing up where it narrows
-  if(c.sl)t.y+=mix(5,22,clamp((GS-1.5)/1.5,0,1));t.addScaledVector(off,-.45);      // drift back to centre
+  if(c.sl)t.y+=mix(c.kind==='peaks'?32:5,c.kind==='peaks'?34:22,clamp((GS-1.5)/1.5,0,1));t.addScaledVector(off,-.45);      // drift back to centre
   for(const o of solids){if(s.p.y>o.top+6)continue;const dx=o.x-t.x,dz=o.z-t.z,d=Math.hypot(dx,dz)||1,m=o.r+16;if(d<m){t.x-=dx/d*(m-d);t.z-=dz/d*(m-d)}}
   let cap=1e3;for(let q=0;q<s.sp*1.3+40;q+=ds){const i=(s.k+Math.round(q/ds))%S,v=(c.sl?CAREFUL():1)*1.45/Math.max(.0008,c.kp[i])+q*.75;if(v<cap)cap=v}
   t.sub(s.p).normalize();const a=t.angleTo(fwd(s,F));
   return{aim:t,thr:0,roll:0,yaw:0,boost:false,brake:s.sp>cap+6||a>.75,cap,bend:a};
 }
 // autopilot: flies the jet behind the menu
-const CAREFUL=()=>mix(.9,.62,clamp((GS-1.5)/1.5,0,1));
+const CAREFUL=()=>course.kind==='peaks'?.85:mix(.9,.62,clamp((GS-1.5)/1.5,0,1));
 function pilot(s){if(course.sl)return ace(s);
   const k=(s.k+Math.round(95/(course.len/S)))%S,t=course.pts[k].clone();
   for(const o of solids){const dx=o.x-t.x,dz=o.z-t.z,d=Math.hypot(dx,dz);const m=o.r+(course.kind?13:23);if(d<m){t.x-=dx/d*(m-d);t.z-=dz/d*(m-d)}}
@@ -795,12 +820,12 @@ const pM=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{h:{va
 const KIND=[[.5,.9,.3],[1,2.6,9],[.16,4,2],[.5,2,9]],emit=(k,p,v,j=1)=>{const q=pt[pI++%PN],[l,a,b]=KIND[k];q.k=k;q.p.copy(p);q.v.copy(v);q.v.x+=(Math.random()-.5)*j;q.v.y+=(Math.random()-.5)*j;q.v.z+=(Math.random()-.5)*j;q.t=q.l=l*(.7+Math.random()*.6);q.a=a;q.b=b;q.o=.85;return q};
 const sparks=(p,v)=>{for(let i=0;i<14;i++)emit(0,p,v||ZERO,110);emit(2,p,v||ZERO,5).a=8},ZERO=V();
 const G4=V(),G1=V(),G2=V(),G3=V();
-function targets(own){const L=[];if(own!=='me'&&state==='fly'&&J.dead<=0&&!J.done)L.push({key:'me',p:J.p,v:J.v,sp:J.sp,s:J});
-  for(const b of bots)if('ai'+b.id!==own&&b.dead<=0&&!b.done)L.push({key:'ai'+b.id,p:b.p,v:b.v,sp:b.sp,s:b});
-  for(const o of riv.values())if(o.net&&o.on&&o.vis&&o.key!==own)L.push({key:o.key,p:o.m.position,v:G3.copy(o.v).normalize().clone(),sp:o.v.length()/GS,net:o});return L}
+function targets(own){const L=[];if(own!=='me'&&state==='fly'&&J.dead<=0&&!J.done&&!shielded(J))L.push({key:'me',p:J.p,v:J.v,sp:J.sp,s:J});
+  for(const b of bots)if('ai'+b.id!==own&&b.dead<=0&&!b.done&&!shielded(b))L.push({key:'ai'+b.id,p:b.p,v:b.v,sp:b.sp,s:b});
+  for(const o of riv.values())if(o.net&&o.on&&o.vis&&!o.pr&&o.key!==own)L.push({key:o.key,p:o.m.position,v:G3.copy(o.v).normalize().clone(),sp:o.v.length()/GS,net:o});return L}
 // nearest target inside a narrow cone ahead
 function sight(s,own,cone,far){fwd(s,G1);let best=null,bd=far;for(const t of targets(own)){const d=G2.copy(t.p).sub(s.p).length();if(d<bd&&d>14&&G2.dot(G1)/d>cone){bd=d;best=t}}return best&&clear(s.p,best.p)?best:null}
-function clear(a,b){if(!course.open)return true;const n=Math.ceil(a.distanceTo(b)/18),land=!course.tm.some(v=>v);for(let i=1;i<n;i++){const u=i/n,x=mix(a.x,b.x,u),y=mix(a.y,b.y,u),z=mix(a.z,b.z,u);if(land&&y<landAt(x,z)||solid(x,y,z))return false}return true}
+function clear(a,b){if(!course.open)return true;const n=Math.ceil(a.distanceTo(b)/18),land=!course.tm.some(v=>v);for(let i=1;i<n;i++){const u=i/n,x=mix(a.x,b.x,u),y=mix(a.y,b.y,u),z=mix(a.z,b.z,u);if(land&&y<landAt(x,z)||solid(x,y,z))return false;if(course.cl)for(const q of course.cl)if((x-q[0])**2+(y-q[1])**2+(z-q[2])**2<q[3]*q[3])return false}return true}
 const solid=(x,y,z)=>{for(const o of solids)if(y<o.top&&(x-o.x)**2+(z-o.z)**2<o.r*o.r)return true;return false};
 function round(s,own,spread,dmg=true){const mine=own==='me',v=fwd(s,V()),t=sight(s,own,mine?MYCONE:.9945,680);if(t){const d=t.p.distanceTo(s.p);G2.copy(t.p).addScaledVector(t.v,t.sp*d/(BV+s.sp*.1)).sub(s.p).normalize();v.lerp(G2,mine?MYHELP:.9)}
   v.x+=(Math.random()-.5)*spread;v.y+=(Math.random()-.5)*spread;v.z+=(Math.random()-.5)*spread;v.normalize();const side=(gunSide=-gunSide)*4.4;shots.push({p:s.p.clone().addScaledVector(v,20).add(G2.set(side,-.4,0).applyQuaternion(s.q)),v:v.multiplyScalar(BV+s.sp),t:1.05,own,dmg,k:s.k,n:0});if(shots.length>TN)shots.shift()}
@@ -811,9 +836,9 @@ const muzzle=(s,e)=>{G2.set(e,-.3,3).applyQuaternion(s.q).add(s.p);emit(2,G2,G3.
 function mygun(pull){const d=DT/GS;if(J.dead>0)pull=false;if(J.jam&&J.heat<=.2)J.jam=false;
   J.wait-=d;if(pull&&!J.jam){if(J.wait<=0){J.wait=1/12;J.fc++;J.heat+=.034;round(J,'me',.024);for(const e of[-4.4,4.4])if(e*gunSide>0)muzzle(J,e);tone(150,.05,'square',.11,60);if(J.heat>=1){J.heat=1;J.jam=true;tone(500,.4,'sawtooth',.12,90)}}}
   else J.heat=Math.max(0,J.heat-d*.34)}
-// once twelve rounds have landed a jet gets two seconds in the clear, so nobody can be pinned down
-const SAFE=12,HURT=1.2;function wound(s){if(s.auto>0||s.took>=SAFE&&s.safe>0)return false;s.took++;s.safe=2;s.hurt=HURT;s.sp*=.984;return true}
-function ouch(){ouchT=Math.min(1,ouchT+.4);tone(210,.09,'sawtooth',.2,70);if($('msg').textContent!=='Crashed')say('Hit','bad',.7)}
+// once six rounds have landed a jet cannot be shot for six seconds, so nobody can be pinned down
+const SAFE=6,CLEAR=6,HURT=1.2,shielded=s=>s.took>=SAFE&&s.safe>0;function wound(s){if(s.auto>0||shielded(s))return false;s.took++;s.safe=s.took>=SAFE?CLEAR:2;if(s.took===SAFE&&s===J){say('Shielded','good',1);tone(520,.3,'triangle',.16,900)}s.hurt=HURT;s.sp*=.984;return true}
+function ouch(){ouchT=Math.min(1,ouchT+.4);tone(210,.09,'sawtooth',.2,70);if($('msg').textContent!=='Crashed'&&!shielded(J))say('Hit','bad',.7)}
 let ouchT=0,gunSide=1;
 function war(){
   if(!guns)return;
@@ -927,7 +952,7 @@ function drawGuns(dt){
   pM.uniforms.h.value=R.getDrawingBufferSize(DB).y/2;for(const n of['position','sz','col'])pG.attributes[n].needsUpdate=true;
   ouchT=Math.max(0,ouchT-dt);$('ouch').style.opacity=state==='fly'?Math.min(.85,ouchT):0;markT-=dt;$('aim').classList.toggle('hit',markT>0);
   $('pips').hidden=!guns||state!=='fly';if(state!=='fly')return;
-  const hot=J.time>HOT;$('gt').textContent=!hot?'Guns arm in '+Math.ceil(HOT-J.time):J.jam?'Overheated':J.heat>.05?'Gun heat':'Guns ready';$('heat').firstElementChild.style.transform=`scaleX(${J.heat})`;$('heat').className=J.jam||J.heat>.8?'jam':'';
+  const hot=J.time>HOT;$('gt').textContent=!hot?'Guns arm in '+Math.ceil(HOT-J.time):shielded(J)?'Shielded '+Math.ceil(J.safe)+' s':J.jam?'Overheated':J.heat>.05?'Gun heat':'Guns ready';$('heat').firstElementChild.style.transform=`scaleX(${J.heat})`;$('heat').className=J.jam||J.heat>.8?'jam':'';
   const t=guns&&hot?sight(J,'me',MYCONE,680):null;for(const o of riv.values())o.tag.classList.toggle('lock',!!t&&t.key===o.key);
 }
 /* Matches: the creator's browser is the hub. Players connect straight to it (WebRTC) and it passes everyone's state round.
@@ -977,8 +1002,8 @@ function hear(c){
     const first=!seenCall.has(p.peer),fresh_=id&&seenCall.get(p.peer)!==id;seenCall.set(p.peer,id);
     if(fresh_&&!first&&online&&q.on&&p.host&&!net.host)begin(id,q.call,false);
     if(!raceId||q.race!==raceId){if(riv.has(p.peer))riv.get(p.peer).on=false;continue}
-    const o=riv.get(p.peer)||addRival(p.peer,clean(q.name),clamp(num(q.jet)|0,0,2));feed(o,q.s,q.sp,q.pr,q.dn,q.ab);flash(o,q.f);o.hurt=q.w===1;o.im=q.im===1;puffed(o,q.fc);wreck(o,q.dd===1);{const a=Array.isArray(q.mi)?q.mi.slice(0,3).filter(a=>Array.isArray(a)&&a.length===7).map(a=>a.map(v=>num(v))):[];if(o.mi&&o.mi.length>a.length){const l=o.mi[o.mi.length-1];boomAt(V(l[0],l[1],l[2]))}o.mi=a}{const me=c.peers.find(z=>z.sameTab)?.peer;incoming(p.peer,q.fm,me)}if(Array.isArray(q.mr))told(q.mr[0],q.mr[1]===1);if(q.h&&typeof q.h==='object'){const me=c.peers.find(z=>z.sameTab)?.peer;struckBy(p.peer,'',q.h[me],J,true);bots.forEach(b=>struckBy(p.peer,b.id,q.h[me+':'+b.id],b,false))}
-    if(Array.isArray(q.a))q.a.slice(0,5).forEach((a,i)=>{if(!Array.isArray(a))return;const k=p.peer+':'+i,b=riv.get(k)||addRival(k,AIN[i],(i+1)%3);feed(b,a,a[7],a[8],a[9],a[10]);flash(b,a[11]);b.hurt=a[12]===1;b.im=a[13]===1;puffed(b,a[14]);wreck(b,a[15]===1)})}
+    const o=riv.get(p.peer)||addRival(p.peer,clean(q.name),clamp(num(q.jet)|0,0,2));feed(o,q.s,q.sp,q.pr,q.dn,q.ab);flash(o,q.f);o.hurt=q.w===1;o.im=q.im===1;puffed(o,q.fc);wreck(o,q.dd===1);o.pr=q.pr===1;{const a=Array.isArray(q.mi)?q.mi.slice(0,3).filter(a=>Array.isArray(a)&&a.length===7).map(a=>a.map(v=>num(v))):[];if(o.mi&&o.mi.length>a.length){const l=o.mi[o.mi.length-1];boomAt(V(l[0],l[1],l[2]))}o.mi=a}{const me=c.peers.find(z=>z.sameTab)?.peer;incoming(p.peer,q.fm,me)}if(Array.isArray(q.mr))told(q.mr[0],q.mr[1]===1);if(q.h&&typeof q.h==='object'){const me=c.peers.find(z=>z.sameTab)?.peer;struckBy(p.peer,'',q.h[me],J,true);bots.forEach(b=>struckBy(p.peer,b.id,q.h[me+':'+b.id],b,false))}
+    if(Array.isArray(q.a))q.a.slice(0,5).forEach((a,i)=>{if(!Array.isArray(a))return;const k=p.peer+':'+i,b=riv.get(k)||addRival(k,AIN[i],(i+1)%3);feed(b,a,a[7],a[8],a[9],a[10]);flash(b,a[11]);b.hurt=a[12]===1;b.im=a[13]===1;puffed(b,a[14]);wreck(b,a[15]===1);b.pr=a[16]===1})}
   people();if(state==='menu'&&raceId)board();
 }
 function wreck(o,d){if(d&&!o.dd&&o.m.visible)boomAt(o.m.position);o.dd=d}
@@ -991,8 +1016,8 @@ function begin(id,c,host){guns=c.g!==0;mOn=c.m!==0;mFree=c.mf===1;if(LEADS.inclu
   const ids=[...others.map(p=>p.peer),room.peers().find(p=>p.sameTab)?.peer||''].sort(),me=ids.indexOf(room.peers().find(p=>p.sameTab)?.peer||'');slot(J,[0,40,-40,20,-20,34,-34][me%7]*(bots.length||me?1:0)*.7,Math.floor(me/7)*24);
 }
 function share(now){if(!online||!room||now-sentAt<40)return;sentAt=now;if(!raceId)return;
-  const p={s:[rd(J.p.x),rd(J.p.y),rd(J.p.z),...packQ(J.q)],sp:Math.round(J.dead>0?0:J.sp),pr:rd(progress(J)),ab:J.on?1:0,f:J.fc,w:J.hurt>0?1:0,h:{...dealt},mi:packM(),im:busyJ(J)?1:0,mr:mres,fc:J.flc,dd:J.dead>0?1:0};if(state!=='fly'&&myTime){delete p.s;p.pr=rd(FIN()-myTime);p.dn=rd(myTime);p.s=mine.s||[0,0,0,0,0,0,1]}
-  if(bots.length)p.a=bots.map(b=>[rd(b.p.x,10),rd(b.p.y,10),rd(b.p.z,10),...packQ(b.q),b.done||b.dead>0?0:Math.round(b.sp),rd(progress(b)),b.done?rd(b.time+b.pen):0,b.on?1:0,b.fc,b.hurt>0?1:0,busyJ(b)?1:0,b.flc,b.dead>0?1:0]);tell(p)}
+  const p={s:[rd(J.p.x),rd(J.p.y),rd(J.p.z),...packQ(J.q)],sp:Math.round(J.dead>0?0:J.sp),pr:rd(progress(J)),ab:J.on?1:0,f:J.fc,w:J.hurt>0?1:0,h:{...dealt},mi:packM(),im:busyJ(J)?1:0,mr:mres,fc:J.flc,dd:J.dead>0?1:0,pr:shielded(J)?1:0};if(state!=='fly'&&myTime){delete p.s;p.pr=rd(FIN()-myTime);p.dn=rd(myTime);p.s=mine.s||[0,0,0,0,0,0,1]}
+  if(bots.length)p.a=bots.map(b=>[rd(b.p.x,10),rd(b.p.y,10),rd(b.p.z,10),...packQ(b.q),b.done||b.dead>0?0:Math.round(b.sp),rd(progress(b)),b.done?rd(b.time+b.pen):0,b.on?1:0,b.fc,b.hurt>0?1:0,busyJ(b)?1:0,b.flc,b.dead>0?1:0,shielded(b)?1:0]);tell(p)}
 const say2=(m,bad)=>{$('nst').textContent=m;$('nst').className=bad?'bad':''};
 function people(){
   $('nout').hidden=online;$('nin').hidden=!online;$('cd').textContent=net.code;goLabel();
@@ -1070,7 +1095,7 @@ function pause(){menu('Paused',raceId?'The race goes on without you.':'Your run 
 function resume(){state='fly';grab();regrab();last=performance.now();document.body.classList.add('play');$('menu').hidden=true;$('hud').hidden=$('again').hidden=$('pause').hidden=false;$('go').blur()}
 function cards(){
   const info=(c,i)=>{const b=store.get(bk(i),null),m=b&&['Gold','Silver','Bronze'][c.medal.findIndex(x=>b.t<=x*laps/GS)];return b?'Best '+fmt(b.t)+(m?', '+m.toLowerCase():''):'Gold '+fmt(c.medal[0]*laps/GS)};
-  $('cs').innerHTML=COURSES.map((c,i)=>[c,i]).sort((a,b)=>[10,6,7,9,8,3,4,5].indexOf(a[1])-[10,6,7,9,8,3,4,5].indexOf(b[1])).map(([c,i])=>c.kind?`<button aria-pressed="${i===ci}" data-i="${i}"><svg viewBox="-1500 -1350 3000 2700" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="${c.path}"/></svg><b>${c.name}</b><span>${c.note}</span><span>${info(c,i)}</span></button>`:'').join('');
+  $('cs').innerHTML=COURSES.map((c,i)=>[c,i]).sort((a,b)=>[11,10,6,7,9,8,3,4,5].indexOf(a[1])-[11,10,6,7,9,8,3,4,5].indexOf(b[1])).map(([c,i])=>c.kind?`<button aria-pressed="${i===ci}" data-i="${i}"><svg viewBox="-1500 -1350 3000 2700" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="${c.path}"/></svg><b>${c.name}</b><span>${c.note}</span><span>${info(c,i)}</span></button>`:'').join('');
   $('old').innerHTML=COURSES.map((c,i)=>c.kind?'':`<button aria-pressed="${i===ci}" data-i="${i}">${c.name}<span>${info(c,i)}</span></button>`).join('');
   $('js').innerHTML=JETS.map((j,i)=>`<button aria-pressed="${i===ji}" data-j="${i}"><i class="dot" style="background:#${j.a.toString(16).padStart(6,'0')}"></i>${j.name}<span>${j.note}</span></button>`).join('');
 }
