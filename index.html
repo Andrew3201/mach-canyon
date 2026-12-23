@@ -774,18 +774,33 @@ if(matchMedia('(pointer:coarse)').matches){document.body.classList.add('touch');
 /* ---------- Sound ---------- */
 let ac,nb,eng,filt,vol,osc,master,loud=store.get('sound',true);
 function audio(){if(ac){ac.resume();return}try{
-  ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=loud?1:0;{const c=ac.createDynamicsCompressor();c.threshold.value=-9;c.ratio.value=12;c.attack.value=.002;c.release.value=.2;master.connect(c).connect(ac.destination)}
+  ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=loud?1:0;{const c=ac.createDynamicsCompressor();c.threshold.value=-4;c.ratio.value=8;c.attack.value=.006;c.release.value=.2;master.connect(c).connect(ac.destination)}
   const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   nb=b;eng=ac.createBufferSource();eng.buffer=b;eng.loop=true;filt=ac.createBiquadFilter();filt.type='bandpass';filt.Q.value=.7;vol=ac.createGain();vol.gain.value=0;eng.connect(filt).connect(vol).connect(master);eng.start();
-  osc=ac.createOscillator();osc.type='sawtooth';const og=ac.createGain();og.gain.value=.12;osc.connect(og).connect(filt);osc.start()}catch{ac=null}}
+  osc=ac.createOscillator();osc.type='sawtooth';const og=ac.createGain();og.gain.value=.12;osc.connect(og).connect(filt);osc.start();setTimeout(()=>{try{boomBuf=boomBuf||makeBoom(ac)}catch{}},60)}catch{ac=null}}
 function tone(f,l=.18,t='triangle',v=.16,to){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=t;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+l);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+l);o.connect(g).connect(master);o.start();o.stop(n+l)}
 // a burst of noise that sweeps from one pitch to another
 function hiss(l,f0,f1,v,type='lowpass',late=0){if(!ac||!nb||v<.004)return;const o=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),n=ac.currentTime+late;o.buffer=nb;f.type=type;f.Q.value=type==='lowpass'?.4:1.2;f.frequency.setValueAtTime(f0,n);f.frequency.exponentialRampToValueAtTime(f1,n+l);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(v,n+.008);g.gain.exponentialRampToValueAtTime(.0005,n+l);o.connect(f).connect(g).connect(master);o.start(n,Math.random());o.stop(n+l+.05)}
-// near: a sharp crack, a deep thump and falling debris. Far away: a dull rumble that arrives late
-function bang(size,d=0){if(!ac)return;const v=.72*size/(1+(d/260)**1.5),far=clamp(d/900,0,1),w=Math.min(.7,d/1500);if(v<.02)return;
-  hiss(.16,mix(9000,900,far),700,.75*v*(1-far),'lowpass',w);hiss(1.1+size,mix(2600,500,far),45,1.05*v,'lowpass',w);hiss(2.2+size*.6,420,40,.5*v,'lowpass',w+.06);
-  {const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+w;o.frequency.setValueAtTime(105,n);o.frequency.exponentialRampToValueAtTime(24,n+.9);g.gain.setValueAtTime(.8*v,n);g.gain.exponentialRampToValueAtTime(.001,n+1.1);o.connect(g).connect(master);o.start(n);o.stop(n+1.2)}
-  if(d<200)for(let i=0;i<7;i++)hiss(.05+Math.random()*.08,2600+Math.random()*3000,900,.12*v,'bandpass',.35+Math.random()*1.3)}
+// Explosion, built sample by sample: no musical note anywhere, or it sounds like a drum. Several blasts tumbling over each
+// other, a torn distorted roar whose tone darkens as it burns out, uneven rumble, crackle, and echoes off the hills.
+let boomBuf=null;
+function makeBoom(c){const sr=c.sampleRate,N=Math.floor(sr*5),B=c.createBuffer(2,N,sr),rnd=()=>Math.random()*2-1,hits=[[0,1,16],[.038,.75,11],[.095,.95,7],[.17,.7,6],[.29,.55,4.5],[.46,.35,3.5]];
+  for(let ch=0;ch<2;ch++){const d=B.getChannelData(ch),dry=new Float32Array(N);let l1=0,l2=0,h1=0,s1=0,s2=0,s3=0,m1=0,m2=0,k1=0,grain=0,gv=0;
+    for(let i=0;i<N;i++){const t=i/sr,w=rnd();let e=0;for(const[o,a,r]of hits)if(t>=o)e+=a*Math.min(1,(t-o)/.0025)*Math.exp(-(t-o)*r);
+      const body=e+.5*Math.min(1,t/.03)*Math.exp(-t*1.25);
+      const fc=8500*Math.exp(-t*7)+1500*Math.exp(-t*1.7)+170,a=1-Math.exp(-6.283*fc/sr);l1+=(w-l1)*a;l2+=(l1-l2)*a;           // roar, bright then dark
+      const as=1-Math.exp(-6.283*95/sr);s1+=(rnd()-s1)*as;s2+=(s1-s2)*as;h1+=(s2-h1)*(6.283*24/sr);                              // deep rumble made of noise
+      m1+=(rnd()-m1)*(6.283*17/sr);m2+=(m1-m2)*(6.283*17/sr);const mod=.45+Math.min(1.5,Math.abs(m2)*75)+1.4*Math.exp(-t*10);                         // it churns instead of fading smoothly
+      if(Math.random()<(520*Math.exp(-t*2.3)+26*Math.exp(-t*.7))/sr){grain=1;gv=.35+Math.random()*.9}grain*=Math.exp(-1/(sr*(.0012+.002*Math.random())));k1+=(w-k1)*.45;const cr=k1*grain*gv*Math.min(1,.25+t*4)*Math.exp(-t*.8);
+      let x=l2*body*mod*(2.1+fc/2600)+(s2-h1)*15*mod*(Math.exp(-t*1.5)*Math.min(1,t/.012)+.25*Math.exp(-t*.6))+cr*.8;
+      dry[i]=Math.tanh(x*2.6)*(.5+.75*Math.exp(-t*5.5))}
+    const ec=ch?[[.21,.34],[.37,.27],[.63,.2],[.98,.13],[1.45,.08]]:[[.17,.36],[.43,.25],[.58,.21],[1.1,.12],[1.6,.07]];let y=0,pk=0;
+    for(let i=0;i<N;i++){let v=0;for(const[o,g]of ec){const k=i-Math.floor(o*sr);if(k>=0)v+=dry[k]*g}y+=(v-y)*.07;d[i]=(dry[i]+y*1.5)*(1+.9*Math.exp(-i/sr*13))*Math.min(1,(N-i)/(sr*.8));pk=Math.max(pk,Math.abs(d[i]))}
+    for(let i=0;i<N;i++)d[i]*=.95/pk}
+  return B}
+function bang(size,d=0){if(!ac)return;const v=Math.min(1.4,.95*size)/(1+(d/300)**1.4);if(v<.015)return;boomBuf=boomBuf||makeBoom(ac);
+  const o=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),n=ac.currentTime+Math.min(.7,d/1500);o.buffer=boomBuf;o.playbackRate.value=(size>1.4?.86:size>.8?1:1.35)*(.94+Math.random()*.12);
+  f.type='lowpass';f.Q.value=.3;f.frequency.value=Math.max(260,15000*Math.exp(-d/210));g.gain.value=v;o.connect(f).connect(g).connect(master);o.start(n)}
 const sndLabel=()=>{$('snd').textContent=loud?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',loud)};sndLabel();
 $('snd').onclick=()=>{loud=!loud;store.set('sound',loud);if(master)master.gain.value=loud?1:0;sndLabel();$('snd').blur()};
 
