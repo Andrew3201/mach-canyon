@@ -191,6 +191,10 @@ COURSES.push(
 COURSES.push(
  {name:'Frostpeak',note:'Snow summits, plunges, ice tunnels',kind:'snow',open:1,v:1,fl:24,gr:88,lid:170,tn:[[8,9],[13,14]],
   map:[[-5,-12,52,120],[2,-12,50,120],[8,-10,110,80],[11,-5,290,70],[8,-1,460,70],[3,0,370,70],[0,3.5,130,70],[4,7,64,80],[10,8,120,60],[13,12,220,60],[8,15,390,70],[2,13,240,70],[-4,14,96,80],[-9,11,170,60],[-12,6,260,60],[-9,1,440,70],[-12,-4,260,70],[-15,-9,120,80],[-11,-12.5,66,100]]});
+// Ember Downs: a winding loop whose height is a string of crests and dips, one after another
+COURSES.push((()=>{const B=[[-5,-12],[3,-12.5],[10,-9.5],[12.8,-3.5],[9,1.5],[12.3,7.5],[6.5,12.5],[1.5,8],[-1.5,1.5],[-6,4.5],[-5.5,11.5],[-11.5,11],[-12.5,3],[-9.5,-3],[-12.5,-9]];
+  const cv=new T.CatmullRomCurve3(B.map(([x,z])=>V(x,0,z)),true,'centripetal'),n=2*Math.round(cv.getLength()/6.1),big=[0,0,20,60,120,185,200,150,90,60,80,140,210,250,215,140,80,60,95,160,215,190,120,70,55,90,130,95,50,20];
+  const q=cv.getSpacedPoints(n).slice(0,n);return{name:'Ember Downs',note:'Rolling hills, crests, dips and cover',kind:'hills',open:1,v:1,gs:54,fl:31,gr:88,lid:170,map:q.map((p,i)=>{const u=i/n*big.length,a=u|0,b=mix(big[a],big[(a+1)%big.length],u-a),amp=i<2||i===n-1?0:[42,52,36,54,47][i%5];return[p.x,p.z,72+b+(i%2?amp:-amp),62]})}})());
 const S=600,GR=33,FL=38;
 function layout(c){
   const n=(c.map||c.r).length,p=c.map?c.map.map(([x,z,y])=>V(x*100,y,z*100)):c.r.map((r,i)=>{const a=i/n*Math.PI*2;return V(Math.sin(a)*r*1.12,c.y[i],Math.cos(a)*r*.95)});
@@ -202,11 +206,11 @@ function layout(c){
   if(c.open){ // gates sit on the corners, since there are no walls to make you turn
     const cu=c.tan.map((t,i)=>{const a=c.tan[(i+S-9)%S],b=c.tan[(i+9)%S];return Math.abs(wrap(Math.atan2(b.x,b.z)-Math.atan2(a.x,a.z)))});c.cu=cu;
     const pk=[0];cu.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).forEach(([v,i])=>{if(v>.3&&!c.tu[i]&&pk.every(p=>Math.min(Math.abs(p-i),S-Math.abs(p-i))>36))pk.push(i)});pk.sort((a,b)=>a-b);
-    for(let i=0;i<pk.length;i++){const nx=pk[i+1]??S;if(nx-pk[i]>84)pk.splice(i+1,0,Math.round((pk[i]+nx)/2))}c.gk=pk;c.gates=pk.length}
+    for(let i=0;i<pk.length;i++){const nx=pk[i+1]??S;if(nx-pk[i]>(c.gs||84))pk.splice(i+1,0,Math.round((pk[i]+nx)/2))}c.gk=pk;c.gates=pk.length}
   c.kp=c.tan.map((t,i)=>c.tan[(i+S-5)%S].angleTo(c.tan[(i+5)%S])/(10*c.len/S));   // how tightly the track bends at each point
   c.ms=Math.min(1,1300/Math.max(...c.pts.map(q=>Math.max(Math.abs(q.x)*.9,Math.abs(q.z)))));
   c.path='M'+c.pts.filter((_,i)=>i%6==0).map(q=>(-q.x*c.ms|0)+' '+(-q.z*c.ms|0)).join('L')+'Z';
-  const f={valley:.93,vale:.93,mesa:.95,snow:.97,hall:.95}[c.kind]||1;c.medal=[c.len/222/f,c.len/188,c.len/160];
+  const f={hills:.9,valley:.93,vale:.93,mesa:.95,snow:.97,hall:.95}[c.kind]||1;c.medal=[c.len/222/f,c.len/188,c.len/160];
   c.g=Array.from({length:c.gates},(_,i)=>{const k=c.gk?c.gk[i]:Math.round(i/c.gates*S)%S;return{k,p:c.pts[k],t:c.tan[k]}});
 }
 COURSES.forEach(layout);
@@ -271,6 +275,7 @@ const MOOD={dusk:{day:0,fog:0xf08a5c,near:250,far:2300,hs:0xffc9a0,hg:0x5a1c2a,h
  vale:{day:1,top:0x2f74bd,hor:0xe6eadf,fog:0xd3dfda,near:600,far:4300,hs:0xffffff,hg:0x5f7a45,hi:.72,si:.8},
  mesa:{day:1,top:0x2d6db0,hor:0xf0dcc0,fog:0xeed3ac,near:600,far:4300,hs:0xfff4e4,hg:0xb07a4c,hi:.74,si:.8},
  snow:{day:1,top:0x5b86b8,hor:0xf6e3da,fog:0xe9dedd,near:600,far:4300,hs:0xffffff,hg:0xb9bed0,hi:.82,si:.55},
+ hills:{day:1,top:0x8d7898,hor:0xf8dcae,fog:0xeccfa4,near:500,far:3900,hs:0xfff2dc,hg:0x8a5c3a,hi:.72,si:.85},
  hall:{day:0,fog:0x2c2620,near:200,far:1900,hs:0xffe2b8,hg:0x24403e,hi:.62,si:.3},
  valley:{day:1,top:0x4b8fbf,hor:0xf0ead8,fog:0xdfe3d2,near:300,far:2300,hs:0xffffff,hg:0x4d6a48,hi:.78,si:.75}};
 function mood(k){const m=MOOD[k||'dusk'],u=sky.material.uniforms;u.day.value=m.day;if(m.day){u.top.value.setHex(m.top);u.hor.value.setHex(m.hor)}scene.fog.color.setHex(m.fog);sky.visible=k!=='hall';R.setClearColor(m.fog);scene.fog.near=m.near;scene.fog.far=m.far;hemi.color.setHex(m.hs);hemi.groundColor.setHex(m.hg);hemi.intensity=m.hi;sun.intensity=m.si}
@@ -386,18 +391,22 @@ function openWorld(){
     inst(cg,M(concrete(),{emissive:0x4d412f}),wl);inst(cg,new T.MeshBasicMaterial({color:0xfff0c8}),lt);return;
   }
   // ----- shape the land -----
-  const w=GN+1,pos=new Float32Array(w*w*3),col=new Float32Array(w*w*3),uv=new Float32Array(w*w*2),ix=[],DN=new Float32Array(w*w),KN=new Uint16Array(w*w),vale=kd==='vale',snow=kd==='snow';
+  const w=GN+1,pos=new Float32Array(w*w*3),col=new Float32Array(w*w*3),uv=new Float32Array(w*w*2),ix=[],DN=new Float32Array(w*w),KN=new Uint16Array(w*w),vale=kd==='vale',snow=kd==='snow',hills=kd==='hills',mounds=[];
+  if(hills){const st=c.len/S,step=Math.round(165/st);for(let k=Math.round(330/st),i=0;k<S-Math.round(200/st);k+=step,i++){const t=c.tan[k],l=Math.hypot(t.x,t.z),sg=i%2?1:-1,o=sg*((hash(i,38)>.35?118:92)+hash(i,31)*22);mounds.push([P[k].x-t.z/l*o,P[k].z+t.x/l*o,hash(i,38)>.35?92+hash(i,32)*42:58+hash(i,32)*18,70+hash(i,33)*56,P[k].y-c.fl]);
+      if(i%3===0){const f=-sg*(170+hash(i,34)*70);mounds.push([P[k].x-t.z/l*f,P[k].z+t.x/l*f,90+hash(i,35)*50,90+hash(i,36)*90,P[k].y-c.fl])}}}
   for(let j=0;j<w;j++)for(let i=0;i<w;i++){
     const x=-GE+i*GC,z=-GE+j*GC,q=j*w+i,[d,k]=near(x,z),y=P[k].y-c.fl,R_=Math.hypot(x,z)/GE;let h;
     const cw=c.w[k],trough=ss(110,430,d);
-    if(vale||snow){h=(snow?60:16)+noise(x/260+4,z/260)*(snow?150:60)+noise(x/90,z/90)*(snow?34:14)+trough*(y*.35+(snow?110:55))*(.5+noise(x/170,z/170));
+    if(hills){h=26+noise(x/240+3,z/240)*150+noise(x/95,z/95)*52+trough*y*.42;h+=ss(.86,1.02,R_)*(200+noise(x/280,z/280)*330+noise(x/90,z/90)*80)}
+    else if(vale||snow){h=(snow?60:16)+noise(x/260+4,z/260)*(snow?150:60)+noise(x/90,z/90)*(snow?34:14)+trough*(y*.35+(snow?110:55))*(.5+noise(x/170,z/170));
       h+=ss(.84,1.02,R_)*(330+noise(x/300,z/300)*460+noise(x/90,z/90)*90)}
     else{h=noise(x/300,z/300)*34+noise(x/80,z/80)*8+trough*y*.3;h+=ss(.9,1.02,R_)*(150+noise(x/200,z/200)*120)}
-    h=mix(h,y-2+noise(x/42,z/42)*4,(1-ss(cw*.75,cw*.75+(cw<40?60:230),d))*.95);
+    h=mix(h,y-2+noise(x/42,z/42)*4,(1-ss(cw*.75,cw*.75+(cw<40?60:hills?130:230),d))*.95);
     if(cw<40){const wl=95+noise(x/60,z/60)*50;h=d>cw?mix(h,Math.max(h,y+wl),ss(cw,cw+22,d)*(1-ss(130,330,d))):Math.min(h,y+1)}
     if(c.tu[k])h=mix(h,y+130+noise(x/80,z/80)*80,1-ss(170,430,d));                 // the mountain over a tunnel
     else h=Math.min(h,y+Math.max(0,d-cw)*1.5+noise(x/30,z/30)*2);
-    if(vale){const fm=(1-ss(1500,1660,Math.abs(x+50)))*(1-ss(330,430,Math.abs(z+1360)));h=mix(h,5,Math.max(0,fm*(1-ss(620,900,x))));if(x>-1450&&x<950)h=mix(h,-7,(1-ss(17,30,Math.abs(z+1300))));
+    if(hills){const op=ss(30,62,d);if(op>0)for(const m of mounds){const e=((x-m[0])**2+(z-m[1])**2)/(m[2]*m[2]);if(e<1)h=Math.max(h,mix(h,m[4]+m[3]*(1-e)**1.6,op))}}
+    else if(vale){const fm=(1-ss(1500,1660,Math.abs(x+50)))*(1-ss(330,430,Math.abs(z+1360)));h=mix(h,5,Math.max(0,fm*(1-ss(620,900,x))));if(x>-1450&&x<950)h=mix(h,-7,(1-ss(17,30,Math.abs(z+1300))));
       h=mix(-14,h,ss(.84,1.12,Math.hypot((x-330)/700,(z-1310)/300)))}
     else if(snow)h=mix(8,h,ss(.84,1.1,Math.hypot((x+130)/760,(z+1240)/240)));
     else{const rw=(1-ss(780,960,Math.abs(x+100)))*(1-ss(95,200,Math.abs(z+1000)));h=mix(h,2,rw)}
@@ -405,7 +414,8 @@ function openWorld(){
     GH[q]=h;DN[q]=d;pos.set([x,h,z],q*3);uv.set([x/70,z/70],q*2);
   }
   for(let j=0;j<w;j++)for(let i=0;i<w;i++){const q=j*w+i,x=pos[q*3],z=pos[q*3+2],h=GH[q],sl=Math.hypot(GH[j*w+Math.min(GN,i+1)]-GH[j*w+Math.max(0,i-1)],GH[Math.min(GN,j+1)*w+i]-GH[Math.max(0,j-1)*w+i])/(2*GC),n=noise(x/120,z/120);
-    if(snow){C.setHex(0xf6f4f6).lerp(new T.Color(0xdcdde8),n);if(h<21)C.setHex(0xbfd6dc);C.lerp(new T.Color(n>.5?0x5b5560:0x746c74),ss(.7,1.15,sl))}
+    if(hills){C.setHex(0xd2ab4c).lerp(new T.Color(0x9c9440),n);C.lerp(new T.Color(0xa4553a),ss(.52,.72,noise(x/75+9,z/75))*.75);C.lerp(new T.Color(0x7c6a5c),ss(.95,1.45,sl))}
+    else if(snow){C.setHex(0xf6f4f6).lerp(new T.Color(0xdcdde8),n);if(h<21)C.setHex(0xbfd6dc);C.lerp(new T.Color(n>.5?0x5b5560:0x746c74),ss(.7,1.15,sl))}
     else if(vale){C.setHex(0x8fb257).lerp(new T.Color(0x5c8f3f),n);if(forest(x,z))C.lerp(new T.Color(0x3f6b36),.7);if(h<4)C.setHex(0xcfc7a0);C.lerp(new T.Color(n>.5?0x6f7068:0x838074),ss(.75,1.25,sl));C.lerp(new T.Color(0xf4f4f0),ss(430,560,h))}
     else{C.setHex(0xd9a870).lerp(new T.Color(0xc48a56),n);C.lerp(new T.Color(0xa8502f),ss(.5,1.1,sl))}
     col.set([C.r,C.g,C.b],q*3)}
@@ -425,6 +435,20 @@ function openWorld(){
       const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ii);world.add(new T.Mesh(g,lin));
       for(const k of[a-3,b+3]){const kk=(k+S)%S,m=new T.Mesh(pg,pm_);m.position.set(...at(kk,0,0));m.rotation.y=yaw(kk);world.add(m)}}
     inst(cube,new T.MeshBasicMaterial({color:snow?0xe8fbff:0xffe2a0}),lt)}
+  if(hills){
+    c.sl=null;const rk=[],tr=[],wl=[],at=(k,l)=>{const t=c.tan[k],m=Math.hypot(t.x,t.z);return[P[k].x-t.z/m*l,P[k].z+t.x/m*l]},st=c.len/S,arch=[.2,.5,.8].map(f=>{const o=Math.round(f*S);let k=o;for(let e=-22;e<=22;e++)if(P[(o+e+S)%S].y>P[k].y)k=(o+e+S)%S;return k});
+    // stone stacks to duck behind: solid to jets and to bullets
+    for(let k=Math.round(410/st),i=0;k<S-Math.round(160/st);k+=Math.round(215/st),i++){if(c.g.some(g=>Math.abs(g.k-k)<5))k+=6;if(k>=S)break;const[x,z]=at(k,[60,-6,-40,64,10,-62,38,4,-58,-36][i%10]+(hash(i,41)-.5)*8);const mid=[60,-6,-40,64,10,-62,38,4,-58,-36][i%10],q=(Math.abs(mid)<20?11:13)+hash(i,42)*6,h0=landAt(x,z),H_=66+hash(i,43)*44;if(arch.some(a=>Math.abs(a-k)<9)||c.g.some(g=>Math.abs(g.k-k)<5))continue;
+      for(let j=0;j<4;j++){const f=1-j*.17;rk.push({p:[x+(hash(i,j)-.5)*5,h0+H_*(j+.4)/4,z+(hash(j,i)-.5)*5],s:[q*f*1.12,H_/5.4,q*f*1.12],ry:hash(i+j,3)*6,c:[0xa08a74,0x8d7866,0xb49a80][(i+j)%3]})}solids.push({x,z,r:q,top:h0+H_});if(Math.abs(mid)<50)(c.sl=c.sl||[]).push([k,mid+(hash(i,41)-.5)*8,q])}
+    // natural arches on three of the crests
+    const am=M(strata(),{color:0xd8b49a});for(const k of arch){const t=c.tan[k],l=Math.hypot(t.x,t.z),y=P[k].y-c.fl-6,m=new T.Mesh(new T.TorusGeometry(76,12,8,20,Math.PI),am);m.position.set(P[k].x,y,P[k].z);m.rotation.y=yaw(k);world.add(m);arches.push({x:P[k].x,y,z:P[k].z,tx:t.x/l,tz:t.z/l})}
+    inst(new T.IcosahedronGeometry(1,1),new T.MeshPhongMaterial({color:0xffffff,flatShading:true,shininess:0}),rk);
+    for(let k=0;k<5200&&bl.length<1500;k++){const x=(hash(k,1)-.5)*3700,z=(hash(k,2)-.5)*3700;if(noise(x/170+5,z/170)<.52)continue;const h=landAt(x,z),[d]=near(x,z);if(d<46||h>330)continue;const a=7+hash(k,3)*9;tr.push({p:[x,h+a*.5,z],s:[a*.1,a*1.5,a*.1]});bl.push({p:[x,h+a*1.5,z],s:[a*.72,a*.85,a*.72],c:[0xd9622b,0xe8a23a,0xb23a2a,0xc98a2e][k%4]})}
+    inst(new T.CylinderGeometry(1,1.4,1,5),new T.MeshPhongMaterial({color:0x4d342a,shininess:0}),tr);inst(new T.IcosahedronGeometry(1,1),new T.MeshPhongMaterial({color:0xffffff,flatShading:true,shininess:0}),bl);
+    // drystone walls following the land
+    for(let k=0;k<S;k+=1){if((k%40)>22)continue;const[x,z]=at(k,k%80<40?41:-41),h=landAt(x,z);wl.push({p:[x,h+1.4,z],s:[2.2,3.6,st+1.5],ry:yaw(k),c:k%2?0x9a8a78:0x877766})}inst(cube,new T.MeshPhongMaterial({color:0xffffff,shininess:0}),wl);
+    for(let k=0;k<34;k++){const a=k/34*6.283,q=2600+hash(k,2)*1000;far.push({p:[Math.sin(a)*q,90,Math.cos(a)*q],s:[380+hash(k,4)*300,250+hash(k,3)*240,380],ry:k,c:0xa87a56})}inst(new T.IcosahedronGeometry(1,2),new T.MeshPhongMaterial({color:0xffffff,shininess:0}),far);return;
+  }
   if(snow){
     sheet(-GE,GE,-GE,GE,20,new T.MeshPhongMaterial({map:grain(),color:0xc3dde4,shininess:120,specular:0x222a2c}),60,60);
     for(let k=0;k<4200&&cn.length<2100;k++){const x=(hash(k,1)-.5)*3800,z=(hash(k,2)-.5)*3800;if(noise(x/230+3,z/230)<.45)continue;const h=landAt(x,z),[d]=near(x,z);if(h<24||h>420||d<52)continue;const a=10+hash(k,3)*14;cn.push({p:[x,h+a*.95,z],s:[a*.36,a*2.1,a*.36],c:[0x5d7f78,0xc7d6d8,0x4a6c66][k%3]})}
@@ -571,7 +595,7 @@ const fresh=()=>({p:V(),v:V(0,0,1),q:new T.Quaternion(),w:V(),yaw:0,pit:0,roll:0
 const aim={y:0,p:0},AIM=new T.Vector3(0,0,1);let mx=0,my=0;const E=new T.Euler(),Z=V(0,0,1),UP=V(0,1,0);
 const read=s=>{E.setFromQuaternion(s.q,'YXZ');s.yaw=E.y;s.pit=-E.x;s.roll=E.z};
 const centre=()=>{aim.y=J.yaw;aim.p=J.pit;fwd(J,AIM);mx=my=0};
-function place(s,k){const p=course.pts[k],t=course.tan[k];s.p.copy(p).addScaledVector(t,2);s.q.setFromEuler(E.set(-Math.asin(t.y),Math.atan2(t.x,t.z),0,'YXZ'));s.w.set(0,0,0);read(s);s.v.copy(t);s.sp=175;s.thr=Math.max(s.thr,.85);s.k=k;s.dead=0;if(s===J)centre()}
+function place(s,k){const p=course.pts[k],t=course.tan[k];s.p.copy(p).addScaledVector(t,2);if(course.sl&&k){const l=Math.hypot(t.x,t.z),L=around(k,0);s.p.x-=t.z/l*L;s.p.z+=t.x/l*L}s.q.setFromEuler(E.set(-Math.asin(t.y),Math.atan2(t.x,t.z),0,'YXZ'));s.w.set(0,0,0);read(s);s.v.copy(t);s.sp=175;s.thr=Math.max(s.thr,.85);s.k=k;s.dead=0;if(s===J)centre()}
 const fwd=(s,o)=>o.copy(Z).applyQuaternion(s.q);
 // Where to come back after a crash: the same place on the track, in the middle. Never past a gate that has not been flown yet,
 // and for the player the autopilot tries the spot first: if it could not get away cleanly, step back a little and try again
@@ -628,19 +652,22 @@ function step(s,inp,ev){
 }
 // The pilot that takes over after a respawn: looks further ahead the faster it goes, plans its speed for the bends
 // coming up, keeps to the middle and steers round pillars early
+// which side of a rock stack to pass on, given the lane you would like to be in
+function around(k,L){if(course.sl)for(const[a,l,q]of course.sl){let d=k-a;if(d<-S/2)d+=S;if(d<-11||d>3)continue;const g=q+21;if(Math.abs(L-l)<g){const w=L>=l?1:-1;L=l+w*g;if(Math.abs(L)>42)L=l-w*g}}return L}
 function ace(s){
   const c=course,ds=c.len/S,look=clamp(s.sp*.42,48,112),at=q=>c.pts[(s.k+Math.round(q/ds))%S];
   const t=at(look).clone().multiplyScalar(.65).addScaledVector(at(look*1.5),.35);
   const n=c.pts[s.k],w=c.tan[s.k],off=s.p.clone().sub(n);off.addScaledVector(w,-off.dot(w));
-  if(s.lane){const j=(s.k+Math.round(look/ds))%S,m=c.tan[j],l=Math.hypot(m.x,m.z),tight=(c.tm&&c.tm[j])||inTun(c,j)||(c.w&&c.w[j]<50),L=s.lane*(tight?.35:1);t.x-=m.z/l*L;t.z+=m.x/l*L;off.x+=m.z/l*L;off.z-=m.x/l*L}   // rivals keep to their own lane, closing up where it narrows
-  t.addScaledVector(off,-.45);      // drift back to centre
+  if(s.lane||c.sl){const j=(s.k+Math.round(look/ds))%S,m=c.tan[j],l=Math.hypot(m.x,m.z),tight=(c.tm&&c.tm[j])||inTun(c,j)||(c.w&&c.w[j]<50),L=around(j,(s.lane||0)*(tight?.35:1));t.x-=m.z/l*L;t.z+=m.x/l*L;off.x+=m.z/l*L;off.z-=m.x/l*L}   // rivals keep to their own lane, closing up where it narrows
+  if(c.sl)t.y+=mix(5,22,clamp((GS-1.5)/1.5,0,1));t.addScaledVector(off,-.45);      // drift back to centre
   for(const o of solids){if(s.p.y>o.top+6)continue;const dx=o.x-t.x,dz=o.z-t.z,d=Math.hypot(dx,dz)||1,m=o.r+16;if(d<m){t.x-=dx/d*(m-d);t.z-=dz/d*(m-d)}}
-  let cap=1e3;for(let q=0;q<s.sp*1.3+40;q+=ds){const i=(s.k+Math.round(q/ds))%S,v=1.45/Math.max(.0008,c.kp[i])+q*.75;if(v<cap)cap=v}
+  let cap=1e3;for(let q=0;q<s.sp*1.3+40;q+=ds){const i=(s.k+Math.round(q/ds))%S,v=(c.sl?CAREFUL():1)*1.45/Math.max(.0008,c.kp[i])+q*.75;if(v<cap)cap=v}
   t.sub(s.p).normalize();const a=t.angleTo(fwd(s,F));
   return{aim:t,thr:0,roll:0,yaw:0,boost:false,brake:s.sp>cap+6||a>.75,cap,bend:a};
 }
 // autopilot: flies the jet behind the menu
-function pilot(s){
+const CAREFUL=()=>mix(.9,.62,clamp((GS-1.5)/1.5,0,1));
+function pilot(s){if(course.sl)return ace(s);
   const k=(s.k+Math.round(95/(course.len/S)))%S,t=course.pts[k].clone();
   for(const o of solids){const dx=o.x-t.x,dz=o.z-t.z,d=Math.hypot(dx,dz);const m=o.r+(course.kind?13:23);if(d<m){t.x-=dx/d*(m-d);t.z-=dz/d*(m-d)}}
   if(s.lane){const n=course.tan[k],l=Math.hypot(n.x,n.z);t.x-=n.z/l*s.lane;t.z+=n.x/l*s.lane}
@@ -772,7 +799,9 @@ function targets(own){const L=[];if(own!=='me'&&state==='fly'&&J.dead<=0&&!J.don
   for(const b of bots)if('ai'+b.id!==own&&b.dead<=0&&!b.done)L.push({key:'ai'+b.id,p:b.p,v:b.v,sp:b.sp,s:b});
   for(const o of riv.values())if(o.net&&o.on&&o.vis&&o.key!==own)L.push({key:o.key,p:o.m.position,v:G3.copy(o.v).normalize().clone(),sp:o.v.length()/GS,net:o});return L}
 // nearest target inside a narrow cone ahead
-function sight(s,own,cone,far){fwd(s,G1);let best=null,bd=far;for(const t of targets(own)){const d=G2.copy(t.p).sub(s.p).length();if(d<bd&&d>14&&G2.dot(G1)/d>cone){bd=d;best=t}}return best}
+function sight(s,own,cone,far){fwd(s,G1);let best=null,bd=far;for(const t of targets(own)){const d=G2.copy(t.p).sub(s.p).length();if(d<bd&&d>14&&G2.dot(G1)/d>cone){bd=d;best=t}}return best&&clear(s.p,best.p)?best:null}
+function clear(a,b){if(!course.open)return true;const n=Math.ceil(a.distanceTo(b)/18),land=!course.tm.some(v=>v);for(let i=1;i<n;i++){const u=i/n,x=mix(a.x,b.x,u),y=mix(a.y,b.y,u),z=mix(a.z,b.z,u);if(land&&y<landAt(x,z)||solid(x,y,z))return false}return true}
+const solid=(x,y,z)=>{for(const o of solids)if(y<o.top&&(x-o.x)**2+(z-o.z)**2<o.r*o.r)return true;return false};
 function round(s,own,spread,dmg=true){const mine=own==='me',v=fwd(s,V()),t=sight(s,own,mine?MYCONE:.9945,680);if(t){const d=t.p.distanceTo(s.p);G2.copy(t.p).addScaledVector(t.v,t.sp*d/(BV+s.sp*.1)).sub(s.p).normalize();v.lerp(G2,mine?MYHELP:.9)}
   v.x+=(Math.random()-.5)*spread;v.y+=(Math.random()-.5)*spread;v.z+=(Math.random()-.5)*spread;v.normalize();const side=(gunSide=-gunSide)*4.4;shots.push({p:s.p.clone().addScaledVector(v,20).add(G2.set(side,-.4,0).applyQuaternion(s.q)),v:v.multiplyScalar(BV+s.sp),t:1.05,own,dmg,k:s.k,n:0});if(shots.length>TN)shots.shift()}
 function gunner(s,own,pull,spread){const d=DT/GS;if(s.load>0)s.load-=d;if(pull&&s.left===0&&s.load<=0&&s.dead<=0){s.left=MAG;s.wait=0}
@@ -791,7 +820,7 @@ function war(){
   const hot=J.time>HOT;if(state==='fly')mygun(hot&&(trig||!!key.f||tch.g));else trig=false;
   if(hot)for(const b of bots){if(b.done)continue;const[rate,sp]=AIG[skill];gunner(b,'ai'+b.id,b.left===0&&b.load<=0&&Math.random()<rate*DT/GS*4&&!!sight(b,'ai'+b.id,.993,420),sp)}
   if(shots.length){const T_=new Map();for(const b of shots){b.t-=DT;b.p.addScaledVector(b.v,DT);b.n++;
-    if(b.n%3===0){if(course.kind&&!course.open)b.k=locate(b.p.x,b.p.z,b.k).k;if(b.p.y<ground(b.p.x,b.p.z,b.k,b.p.y)){b.t=0;for(let q=0;q<3;q++)emit(3,G2.copy(b.p).setY(ground(b.p.x,b.p.z,b.k,b.p.y)+1.5),ZERO,26);emit(0,G2,ZERO,60);continue}}
+    if(b.n%3===0){if(course.kind&&!course.open)b.k=locate(b.p.x,b.p.z,b.k).k;if(solid(b.p.x,b.p.y,b.p.z)){b.t=0;emit(0,b.p,ZERO,60);for(let q=0;q<3;q++)emit(3,b.p,ZERO,26);continue}if(b.p.y<ground(b.p.x,b.p.z,b.k,b.p.y)){b.t=0;for(let q=0;q<3;q++)emit(3,G2.copy(b.p).setY(ground(b.p.x,b.p.z,b.k,b.p.y)+1.5),ZERO,26);emit(0,G2,ZERO,60);continue}}
     if(!b.dmg)continue;let L=T_.get(b.own);if(!L)T_.set(b.own,L=targets(b.own));
     for(const t of L)if(t.p.distanceToSquared(b.p)<(b.own==='me'?MYHIT:95)){b.t=0;sparks(t.p,G1.copy(t.v).multiplyScalar(t.sp*GS*.92));let ok=true;
       if(t.net){dealt[t.key]=(dealt[t.key]||0)+1}else ok=wound(t.s);
@@ -1041,7 +1070,7 @@ function pause(){menu('Paused',raceId?'The race goes on without you.':'Your run 
 function resume(){state='fly';grab();regrab();last=performance.now();document.body.classList.add('play');$('menu').hidden=true;$('hud').hidden=$('again').hidden=$('pause').hidden=false;$('go').blur()}
 function cards(){
   const info=(c,i)=>{const b=store.get(bk(i),null),m=b&&['Gold','Silver','Bronze'][c.medal.findIndex(x=>b.t<=x*laps/GS)];return b?'Best '+fmt(b.t)+(m?', '+m.toLowerCase():''):'Gold '+fmt(c.medal[0]*laps/GS)};
-  $('cs').innerHTML=COURSES.map((c,i)=>[c,i]).sort((a,b)=>[6,7,9,8,3,4,5].indexOf(a[1])-[6,7,9,8,3,4,5].indexOf(b[1])).map(([c,i])=>c.kind?`<button aria-pressed="${i===ci}" data-i="${i}"><svg viewBox="-1500 -1350 3000 2700" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="${c.path}"/></svg><b>${c.name}</b><span>${c.note}</span><span>${info(c,i)}</span></button>`:'').join('');
+  $('cs').innerHTML=COURSES.map((c,i)=>[c,i]).sort((a,b)=>[10,6,7,9,8,3,4,5].indexOf(a[1])-[10,6,7,9,8,3,4,5].indexOf(b[1])).map(([c,i])=>c.kind?`<button aria-pressed="${i===ci}" data-i="${i}"><svg viewBox="-1500 -1350 3000 2700" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="${c.path}"/></svg><b>${c.name}</b><span>${c.note}</span><span>${info(c,i)}</span></button>`:'').join('');
   $('old').innerHTML=COURSES.map((c,i)=>c.kind?'':`<button aria-pressed="${i===ci}" data-i="${i}">${c.name}<span>${info(c,i)}</span></button>`).join('');
   $('js').innerHTML=JETS.map((j,i)=>`<button aria-pressed="${i===ji}" data-j="${i}"><i class="dot" style="background:#${j.a.toString(16).padStart(6,'0')}"></i>${j.name}<span>${j.note}</span></button>`).join('');
 }
